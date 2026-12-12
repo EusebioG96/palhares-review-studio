@@ -1,0 +1,16 @@
+ARCHIVOS MULTIMEDIA · pon aquí estos archivos, con estos nombres exactos
+(si falta alguno, la herramienta funciona igual y usa texto en su lugar)
+
+logo-academy.png   Logotipo de Palhares Academy. PNG con fondo transparente.
+                   Alto recomendado: 120 px (se ve a 30-40 px). Cualquier proporción.
+                   Sale en la cabecera de la web y en la cabecera de cada página del PDF.
+
+logo-manalab.png   Logotipo de ManaLab (solo el símbolo). PNG transparente, 64×64 px o más.
+                   Sale al lado de la palabra "ManaLab" en la cabecera del PDF.
+
+signature.png      Firma de Palhares. PNG transparente, tinta oscura, unos 360×90 px.
+                   Sale en la nota final del PDF, junto a su nombre.
+
+favicon.png        Icono de la pestaña del navegador. 64×64 px.
+
+Si cambias los nombres, cámbialos también en js/config.js (apartado media).

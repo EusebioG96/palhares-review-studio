@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Palhares Review Studio</title>
+<meta name="claude:search" content="Palhares Review Studio is a coach's tool for Magic: The Gathering match reviews. The coach drops a player's .manalab match file, reads the replay turn by turn, marks key moments with chess-style verdicts, writes mulligan notes, sideboarding comments and an action plan, then downloads a branded A4 PDF report in English, Portuguese or Spanish. Dark interface with a light paper report preview, like a coaching report generator.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Marcellus&family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/pdf.css">
+</head>
+<body>
+<header class="top">
+<div class="brand">
+<div class="logo" id="hdrLogo">PA</div>
+<div>
+<div class="t1"><span id="hdrAcademy">Palhares Academy</span> <span style="color:var(--ink3)">×</span> <span style="font-family:Marcellus,serif">ManaLab</span></div>
+<div class="muted">Match Review Studio</div>
+</div>
+</div>
+<nav class="topnav" aria-label="Main" id="topnav"></nav>
+</header>
+
+<main>
+<section id="v-list" aria-labelledby="list-h">
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h1 id="list-h" style="font-size:34px">Match reviews</h1>
+<p style="margin:0;color:var(--ink2);max-width:640px">Drop the buyer's .manalab file, write the review, download the PDF and send it from the Metafy order.</p>
+</div>
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+<button class="b2" id="exportBk">Back up reviews</button>
+<label class="b2">Restore backup<input type="file" accept=".json,application/json" id="importBk" class="hide"></label>
+</div>
+</div>
+<div class="card" style="padding:8px">
+<div class="drop" id="drop">
+<svg aria-hidden="true" width="56" height="68" viewBox="0 0 64 76" fill="none" stroke="#ece6d6" stroke-width="1.5"><rect x="6" y="4" width="46" height="64" rx="5"/><rect x="12" y="10" width="34" height="24" rx="2" opacity=".5"/><path d="M12 42h34M12 50h26M12 58h20" opacity=".5"/><circle cx="50" cy="62" r="11" fill="#0d100f"/><path d="M50 56v12M44 62l6-6 6 6"/></svg>
+<div style="flex:1 1 280px;display:flex;flex-direction:column;gap:8px">
+<h2 style="font-size:22px">New review</h2>
+<p style="margin:0;color:var(--ink2)">Drop a .manalab file here, or choose it. The match, its games, every hand, the mulligans, the sideboarding and the turn-by-turn replay are read from the file.</p>
+<p class="muted" style="margin:0">The file is read in this browser. Nothing is uploaded: reviews are saved on this computer only.</p>
+</div>
+<label class="b1">Choose .manalab file<input id="file" type="file" accept=".manalab,.json,.gz" class="hide"></label>
+</div>
+</div>
+<div id="loadMsg" class="msg hide" style="margin-top:14px" role="status"></div>
+<div id="pickMatch" class="card hide" style="margin-top:14px;display:flex;flex-direction:column;gap:10px"></div>
+<h2 style="font-size:22px;margin:30px 0 12px">Orders</h2>
+<div class="card" style="padding:0;overflow-x:auto" id="ordersWrap">
+<table class="ot" style="min-width:820px">
+<thead><tr><th scope="col" style="width:18%">Buyer</th><th scope="col" style="width:12%">Order</th><th scope="col" style="width:30%">Match</th><th scope="col" style="width:8%">Result</th><th scope="col" style="width:12%">Due</th><th scope="col" style="width:10%">Status</th><th scope="col" style="width:10%"><span class="hide">Actions</span></th></tr></thead>
+<tbody id="orders"></tbody>
+</table>
+</div>
+<p class="muted" id="emptyList" style="margin:14px 2px">No reviews yet. Drop a .manalab file to start one.</p>
+</section>
+
+<section id="v-editor" class="hide" aria-label="Review editor">
+<div class="ed">
+<aside>
+<div class="card" style="padding:20px;display:flex;flex-direction:column;gap:12px" id="matchCard"></div>
+<nav class="card prog" style="padding:12px" aria-label="Review sections" id="prog"></nav>
+<button class="b1" data-go="gen">Generate PDF</button>
+</aside>
+<div class="col" id="edCol"></div>
+</div>
+</section>
+
+<section id="v-gen" class="hide" aria-labelledby="gen-h">
+<div class="gen">
+<div class="opts">
+<h1 id="gen-h" style="font-size:30px">Generate PDF</h1>
+<div class="card" style="padding:18px 20px;display:flex;flex-direction:column;gap:10px" id="checks"></div>
+<div class="row">
+<label class="lb">Report language<select class="in" data-k="order.lang" id="langSel"></select></label>
+<label class="lb">Signed by<input class="in" data-k="opts.coach"></label>
+</div>
+<label class="lb">File name<input class="in mono" id="fname" style="font-size:15px"></label>
+<label class="tg"><input type="checkbox" data-k="opts.hideOpp">Hide the opponent's name</label>
+<label class="tg"><input type="checkbox" data-k="opts.boards">Show the board under each key moment</label>
+<label class="tg"><input type="checkbox" data-k="opts.shots">Include the images added to key moments</label>
+<label class="tg"><input type="checkbox" data-k="opts.cta">“Book a session” box with the Metafy link on the last page</label>
+<label class="lb" id="codeRow">Discount code (optional)<input class="in" data-k="opts.code" placeholder="e.g. REVIEW10 · 10 % off"></label>
+<div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
+<button class="b1" id="genBtn" style="font-size:16px;padding:13px 22px">Download PDF</button>
+<button class="b2" id="printBtn">Print or save as PDF</button>
+<button class="b2" data-go="editor">Keep editing</button>
+</div>
+<div id="genState" class="hide" style="display:flex;flex-direction:column;gap:8px" role="status">
+<div class="bar"><i id="genBar"></i></div>
+<div class="muted" id="genTxt"></div>
+</div>
+<div style="border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:10px">
+<div class="muted">After downloading</div>
+<p style="margin:0;color:var(--ink2)">Attach the PDF to the buyer's Metafy order, then mark the review as delivered.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px">
+<button class="b2" id="copyMsg">Copy delivery message</button>
+<button class="b2" id="markDone">Mark as delivered</button>
+</div>
+</div>
+</div>
+<div class="prev" id="preview" aria-label="PDF preview"></div>
+</div>
+</section>
+</main>
+
+<div id="stage" aria-hidden="true"></div>
+<div id="printRoot"></div>
+<div id="modal" class="modal hide" role="dialog" aria-modal="true" aria-labelledby="modal-h"><div class="card" style="display:flex;flex-direction:column;gap:14px"><h2 id="modal-h" style="font-size:20px"></h2><p id="modal-p" style="margin:0;color:var(--ink2)"></p><div style="display:flex;gap:10px;justify-content:flex-end"><button class="b2" id="modalNo">Cancel</button><button class="b1" id="modalYes">Delete</button></div></div></div>
+
+<script src="js/config.js"></script>
+<script src="js/i18n.js"></script>
+<script src="js/manalab.js"></script>
+<script src="js/pdf.js"></script>
+<script src="vendor/html2canvas.min.js"></script>
+<script src="vendor/jspdf.umd.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
