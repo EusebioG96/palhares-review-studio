@@ -7,6 +7,10 @@ window.PRS_CONFIG = {
   metafy: 'https://metafy.gg/@pcpalhares',
   metafyLabel: 'metafy.gg/@pcpalhares',
 
+  // Language of the tool's screens: 'pt' (Brazilian Portuguese) or 'en'.
+  // Each user can switch it with the button at the top right; the choice is remembered.
+  uiLanguage: 'pt',
+
   // Language of a new review's PDF: 'en', 'pt' (Brazilian Portuguese) or 'es'
   defaultLanguage: 'en',
 

@@ -1,6 +1,6 @@
 # Palhares Review Studio
 
-Herramienta web para que Palhares Academy venda análisis de partidas en Metafy a partir del archivo `.manalab` del comprador.
+Herramienta web, en portugués de Brasil (con botón para pasarla a inglés), para que Palhares Academy venda análisis de partidas en Metafy a partir del archivo `.manalab` del comprador.
 
 Flujo: el comprador exporta el match desde ManaLab y lo manda en el pedido de Metafy. Palhares suelta el `.manalab` en la web, escribe el análisis y descarga el PDF. Después lo adjunta al pedido.
 
@@ -44,7 +44,7 @@ Sin ellos la herramienta funciona igual: pone «PA» donde va el logo y no pone 
 
 ## Ajustes (`js/config.js`)
 
-Nombre de la academia, coach, enlace de Metafy (`https://metafy.gg/@pcpalhares`), idioma por defecto, recuadro «Book a session» y código de descuento por defecto, días de entrega y nombres de los archivos multimedia.
+Idioma de las pantallas (`uiLanguage`, por defecto `pt`), nombre de la academia, coach, enlace de Metafy (`https://metafy.gg/@pcpalhares`), idioma por defecto, recuadro «Book a session» y código de descuento por defecto, días de entrega y nombres de los archivos multimedia.
 
 ## Publicarla (GitHub Pages)
 
@@ -66,6 +66,7 @@ css/app.css         aspecto de la web (línea visual de ManaLab)
 css/pdf.css         aspecto del PDF
 js/config.js        ajustes
 js/i18n.js          textos fijos del PDF y del mensaje de entrega (EN, PT-BR, ES)
+js/ui-i18n.js       textos de las pantallas de la herramienta (PT-BR y EN)
 js/manalab.js       lector del .manalab y traducción de la repetición
 js/pdf.js           montaje de las páginas y del PDF
 js/app.js           la aplicación

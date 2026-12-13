@@ -4,9 +4,21 @@
   const CFG = window.PRS_CONFIG, I18N = window.PRS_I18N, ML = window.ManaLabFile, PDF = window.PRS_PDF;
   const $ = s => document.querySelector(s);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const VERDICTS = [['!!', 'Excellent'], ['!', 'Good'], ['?!', 'Inaccuracy'], ['?', 'Mistake'], ['??', 'Blunder']];
-  const MV = [['ok', '✓ Correct'], ['close', '~ Close call'], ['wrong', '✕ Wrong']];
-  const SECT = ['Order', 'Verdict', 'Mulligans', 'Key moments', 'Sideboarding', 'Action plan', 'Closing note'];
+  const UI = window.PRS_UI;
+  let uiLang = (() => { try { return localStorage.getItem('prs-ui-lang'); } catch (e) { return null; } })() || CFG.uiLanguage || 'pt';
+  if (!UI[uiLang]) uiLang = 'pt';
+  const L = () => UI[uiLang];
+  const u = (k, v) => String(L()[k] ?? UI.en[k] ?? k).replace(/\{(\w+)\}/g, (_, x) => v && v[x] != null ? v[x] : '');
+  const VERDICTS = () => ['!!', '!', '?!', '?', '??'].map(k => [k, L().verdicts[k]]);
+  const MV = () => ['ok', 'close', 'wrong'].map(k => [k, L().mv[k]]);
+  const SECT = () => L().sect;
+  const NSECT = 7;
+  function applyStatic() {
+    document.documentElement.lang = uiLang === 'pt' ? 'pt-BR' : 'en';
+    document.querySelectorAll('[data-t]').forEach(el => { el.textContent = u(el.dataset.t); });
+    document.querySelectorAll('[data-tph]').forEach(el => { el.placeholder = u(el.dataset.tph); });
+    const b = $('#uiLang'); b.textContent = u('switchTo'); b.setAttribute('aria-label', u('switchLabel'));
+  }
 
   /* ---------------- storage (IndexedDB, this browser only) ---------------- */
   const DB = {
@@ -66,12 +78,12 @@
 
   /* ---------------- helpers ---------------- */
   const score = m => `${m.score[0]}–${m.score[1]}`;
-  const startTxt = g => g.start === 'play' ? 'First' : g.start === 'draw' ? 'Second' : '—';
-  const resTxt = g => g.result === 'win' ? 'Won' : g.result === 'loss' ? 'Lost' : g.result === 'draw' ? 'Draw' : '—';
-  const handTxt = g => g.mulligans ? `Mull to ${7 - g.mulligans}` : 'Kept 7';
+  const startTxt = g => g.start === 'play' ? u('first') : g.start === 'draw' ? u('second') : '—';
+  const resTxt = g => g.result === 'win' ? u('won') : g.result === 'loss' ? u('lost') : g.result === 'draw' ? u('drawR') : '—';
+  const handTxt = g => g.mulligans ? u('mullTo', { n: 7 - g.mulligans }) : u('kept7');
   const chips = (names, dim) => ML.group(names).map(([n, c]) => `<span class="chip${dim ? ' dim' : ''}">${c > 1 ? c + '× ' : ''}${esc(n)}</span>`).join('');
   const chipsG = pairs => pairs.map(([n, c]) => `<span class="chip">${c > 1 ? c + '× ' : ''}${esc(n)}</span>`).join('');
-  const fmt = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }); };
+  const fmt = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(L().locale, { day: 'numeric', month: 'short', year: 'numeric' }); };
   function seg(path, opts, curv, extra) { return `<div class="seg" role="group"${extra || ''}>${opts.map(o => `<button type="button" data-set="${esc(path)}" data-val="${esc(o[0])}" aria-pressed="${String(o[0]) === String(curv)}">${o[1]}</button>`).join('')}</div>`; }
   function snapOf(g, t) { const s = g.snaps[t]; return s ? (s.end || s.combat) : null; }
 
@@ -88,12 +100,12 @@
     ];
     return { s, done: s.filter(Boolean).length, total: s.length };
   }
-  function statusOf(rv) { return rv.status === 'delivered' ? 'delivered' : progress(rv).done === SECT.length ? 'ready' : 'draft'; }
+  function statusOf(rv) { return rv.status === 'delivered' ? 'delivered' : progress(rv).done === NSECT ? 'ready' : 'draft'; }
 
   /* ---------------- navigation ---------------- */
   function nav() {
-    const items = [['list', 'Reviews']];
-    if (cur) items.push(['editor', 'Editor'], ['gen', 'Generate PDF']);
+    const items = [['list', u('navList')]];
+    if (cur) items.push(['editor', u('navEditor')], ['gen', u('navGen')]);
     $('#topnav').innerHTML = items.map(([v, l]) => `<button class="${v === view ? 'b1' : 'b2'}" data-go="${v}" ${v === view ? 'aria-current="page"' : ''}>${l}</button>`).join('');
   }
   function show(v) {
@@ -119,38 +131,37 @@
       const late = st !== 'delivered' && due < new Date();
       const m = rv.match;
       return `<tr>
-        <th scope="row" style="font-weight:500">${esc(rv.order.buyer || 'No name yet')}</th>
+        <th scope="row" style="font-weight:500">${esc(rv.order.buyer || u('noName'))}</th>
         <td class="mono" style="color:var(--ink2)">${esc(rv.order.id || '—')}</td>
         <td>${esc(m.deck)} <span style="color:var(--ink3)">vs</span> ${esc(m.opp)}<div class="muted">${esc([m.format, m.event, m.platform].filter(Boolean).join(' · '))} · ${esc(fmt(m.date))}</div></td>
         <td class="mono">${score(m)}</td>
-        <td style="${late ? 'color:var(--gold)' : ''}">${st === 'delivered' ? 'Sent' : esc(fmt(due.toISOString())) + (late ? ' · late' : '')}</td>
-        <td class="st-${st}">${st === 'delivered' ? 'Delivered' : st === 'ready' ? 'Ready' : `In progress · ${p.done}/${p.total}`}</td>
-        <td style="text-align:right;white-space:nowrap"><button class="b1" data-open="${esc(rv.id)}" style="min-height:38px;padding:8px 14px">Open</button> <button class="b3 danger" data-del="${esc(rv.id)}">Delete</button></td></tr>`;
+        <td style="${late ? 'color:var(--gold)' : ''}">${st === 'delivered' ? u('sent') : esc(fmt(due.toISOString())) + (late ? ' · ' + u('late') : '')}</td>
+        <td class="st-${st}">${st === 'delivered' ? u('stDelivered') : st === 'ready' ? u('stReady') : u('stDraft', { d: p.done, t: p.total })}</td>
+        <td style="text-align:right;white-space:nowrap"><button class="b1" data-open="${esc(rv.id)}" style="min-height:38px;padding:8px 14px">${u('open')}</button> <button class="b3 danger" data-del="${esc(rv.id)}">${u('del')}</button></td></tr>`;
     }).join('');
   }
 
   async function loadFile(f) {
     const msg = $('#loadMsg'); const pick = $('#pickMatch');
-    pick.classList.add('hide'); msg.className = 'msg ok'; msg.textContent = 'Reading ' + f.name + '…';
+    pick.classList.add('hide'); msg.className = 'msg ok'; msg.textContent = u('reading', { f: f.name });
     try {
       const ms = await ML.parse(await f.arrayBuffer());
       msg.classList.add('hide');
       if (ms.length === 1) return startFrom(ms[0]);
       pick.classList.remove('hide');
       pending = ms;
-      pick.innerHTML = `<h2 style="font-size:20px">This file has ${ms.length} matches. Which one is the review for?</h2>` +
+      pick.innerHTML = `<h2 style="font-size:20px">${esc(u('manyMatches', { n: ms.length }))}</h2>` +
         ms.map((m, i) => `<button class="b2" data-pick="${i}" style="justify-content:flex-start;text-align:left">${esc(m.deck)} vs ${esc(m.opp)} · ${score(m)} · ${esc(fmt(m.date))}</button>`).join('');
     } catch (e) {
       msg.className = 'msg';
       msg.textContent = e && e.message === 'browser'
-        ? 'This browser can’t open compressed files. Use an up-to-date Chrome, Edge, Firefox or Safari.'
-        : 'This doesn’t look like a .manalab match file. Ask the buyer to export the match again from ManaLab and send the .manalab file.';
+        ? u('errBrowser') : u('errFormat');
     }
   }
   async function startFrom(m) {
     const dup = reviews.find(r => r.match && r.match.key === m.key && r.status !== 'delivered');
     if (dup) {
-      const ok = await ask('This match already has a review', `There's an open review of this match${dup.order.buyer ? ' for ' + dup.order.buyer : ''}. Open it instead of starting another one?`, 'Open it', 'Start a new one');
+      const ok = await ask(u('dupH'), u('dupP', { for: dup.order.buyer ? u('dupFor', { b: dup.order.buyer }) : '' }), u('dupYes'), u('dupNo'));
       if (ok) { cur = dup; return show('editor'); }
     }
     cur = newRecord(m); await DB.put(cur); show('editor');
@@ -161,22 +172,22 @@
     const m = cur.match;
     const cols = m.oppColors ? ` <span class="muted mono">${esc(m.oppColors)}</span>` : '';
     $('#matchCard').innerHTML = `
-      <span class="muted" style="letter-spacing:.06em">From the .manalab file${m.app ? ' · ManaLab ' + esc(m.app) : ''}</span>
+      <span class="muted" style="letter-spacing:.06em">${u('fromFile')}${m.app ? ' · ManaLab ' + esc(m.app) : ''}</span>
       <div><div style="font-family:Cinzel,serif;font-size:19px;font-weight:600">${esc(m.deck)}</div><div style="color:var(--ink2)">vs ${esc(m.opp)}${cols}</div>
       <div class="muted">${esc([m.format, m.event, m.bo === 3 ? 'BO3' : 'BO1', m.platform].filter(Boolean).join(' · '))}</div>
-      <div class="muted">${esc(fmt(m.date))} · Player: ${esc(m.player || '—')}${m.oppName ? ' · Opponent: ' + esc(m.oppName) : ''}</div></div>
-      <div style="display:flex;align-items:center;gap:12px"><span style="font-family:Cinzel,serif;font-size:30px;font-weight:600">${score(m)}</span><span style="color:${m.matchResult === 'loss' ? 'var(--loss)' : 'var(--ink2)'}">${m.matchResult === 'win' ? 'Match won' : m.matchResult === 'loss' ? 'Match lost' : ''}${m.complete ? '' : ' · unfinished'}</span></div>
-      <table class="gt"><thead><tr><th>G</th><th>Start</th><th>Hand</th><th>Result</th></tr></thead><tbody>
-      ${m.games.map(g => `<tr><td class="mono">${g.n}</td><td>${startTxt(g)}</td><td>${handTxt(g)}</td><td style="color:${g.result === 'loss' ? 'var(--loss)' : 'inherit'}">${resTxt(g)}${g.turns ? ' · T' + g.turns : ''}${g.lives ? `<div class="muted">${g.lives.you}–${g.lives.opp} life</div>` : ''}</td></tr>`).join('')}</tbody></table>
-      ${m.deckList ? `<details class="dl"><summary>Decklist (${m.deckList.main.reduce((a, x) => a + x[1], 0)} + ${m.deckList.side.reduce((a, x) => a + x[1], 0)})</summary><div class="dlist">${m.deckList.main.map(([n, c]) => `<div>${c} ${esc(n)}</div>`).join('')}</div><div class="muted" style="margin-top:8px">Sideboard</div><div class="dlist">${m.deckList.side.map(([n, c]) => `<div>${c} ${esc(n)}</div>`).join('')}</div></details>` : ''}
-      <details class="dl"><summary>Opponent's cards seen</summary>${m.games.map(g => `<div style="margin-top:8px"><div class="muted">Game ${g.n}</div>${chips(g.oppCards)}</div>`).join('')}</details>
-      ${m.games.some(g => g.notes.length) ? `<details class="dl" open><summary>Player's notes</summary>${m.games.filter(g => g.notes.length).map(g => `<p style="margin:6px 0;font-size:14px"><b>G${g.n}:</b> ${esc(g.notes.join(' · '))}</p>`).join('')}</details>` : ''}`;
+      <div class="muted">${esc(fmt(m.date))} · ${u('player')}: ${esc(m.player || '—')}${m.oppName ? ' · ' + u('opponent') + ': ' + esc(m.oppName) : ''}</div></div>
+      <div style="display:flex;align-items:center;gap:12px"><span style="font-family:Cinzel,serif;font-size:30px;font-weight:600">${score(m)}</span><span style="color:${m.matchResult === 'loss' ? 'var(--loss)' : 'var(--ink2)'}">${m.matchResult === 'win' ? u('matchWon') : m.matchResult === 'loss' ? u('matchLost') : ''}${m.complete ? '' : ' · ' + u('unfinished')}</span></div>
+      <table class="gt"><thead><tr><th>${u('gShort')}</th><th>${u('start')}</th><th>${u('hand')}</th><th>${u('result')}</th></tr></thead><tbody>
+      ${m.games.map(g => `<tr><td class="mono">${g.n}</td><td>${startTxt(g)}</td><td>${handTxt(g)}</td><td style="color:${g.result === 'loss' ? 'var(--loss)' : 'inherit'}">${resTxt(g)}${g.turns ? ' · T' + g.turns : ''}${g.lives ? `<div class="muted">${g.lives.you}–${g.lives.opp} ${u('life')}</div>` : ''}</td></tr>`).join('')}</tbody></table>
+      ${m.deckList ? `<details class="dl"><summary>${u('decklist', { m: m.deckList.main.reduce((a, x) => a + x[1], 0), s: m.deckList.side.reduce((a, x) => a + x[1], 0) })}</summary><div class="dlist">${m.deckList.main.map(([n, c]) => `<div>${c} ${esc(n)}</div>`).join('')}</div><div class="muted" style="margin-top:8px">${u('sideboard')}</div><div class="dlist">${m.deckList.side.map(([n, c]) => `<div>${c} ${esc(n)}</div>`).join('')}</div></details>` : ''}
+      <details class="dl"><summary>${u('oppSeen')}</summary>${m.games.map(g => `<div style="margin-top:8px"><div class="muted">${u('game')} ${g.n}</div>${chips(g.oppCards)}</div>`).join('')}</details>
+      ${m.games.some(g => g.notes.length) ? `<details class="dl" open><summary>${u('playerNotes')}</summary>${m.games.filter(g => g.notes.length).map(g => `<p style="margin:6px 0;font-size:14px"><b>${u('gShort')}${g.n}:</b> ${esc(g.notes.join(' · '))}</p>`).join('')}</details>` : ''}`;
     renderProg();
   }
   function renderProg() {
     const p = progress(cur);
-    $('#prog').innerHTML = `<div style="padding:6px 10px 10px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between" class="muted"><span>Review progress</span><span class="mono">${p.done} / ${p.total}</span></div><div class="bar"><i style="width:${p.done / p.total * 100}%"></i></div></div>` +
-      SECT.map((n, i) => `<a href="#s${i}" class="${p.s[i] ? '' : 'todo'}">${i} · ${n}<span>${p.s[i] ? '✓' : 'To do'}</span></a>`).join('');
+    $('#prog').innerHTML = `<div style="padding:6px 10px 10px;display:flex;flex-direction:column;gap:8px"><div style="display:flex;justify-content:space-between" class="muted"><span>${u('progress')}</span><span class="mono">${p.done} / ${p.total}</span></div><div class="bar"><i style="width:${p.done / p.total * 100}%"></i></div></div>` +
+      SECT().map((n, i) => `<a href="#s${i}" class="${p.s[i] ? '' : 'todo'}">${i} · ${n}<span>${p.s[i] ? '✓' : u('todo')}</span></a>`).join('');
   }
 
   function autoWhat(g, turn, lang) {
@@ -190,18 +201,18 @@
 
   function momentCard(x, idx, g) {
     const s = snapOf(g, x.t);
-    const side = (lbl, life, z, extra) => `<div><b>${lbl}</b> · ${life != null ? life : '?'} life · ${z.lands} lands<div style="margin-top:4px">${z.perms.length ? chipsG(z.perms) : '<span class="muted">no permanents</span>'}</div>${extra || ''}</div>`;
+    const side = (lbl, life, z, extra) => `<div><b>${lbl}</b> · ${life != null ? life : '?'} ${u('life')} · ${u('lands', { n: z.lands })}<div style="margin-top:4px">${z.perms.length ? chipsG(z.perms) : `<span class="muted">${u('noPerms')}</span>`}</div>${extra || ''}</div>`;
     return `<article class="mo" id="mo-${idx}">
-      <div class="mh"><b class="mono">Turn ${x.t} · ${x.who === 'yo' ? 'your turn' : 'opponent’s turn'}${s ? ` · ${s.life.you}–${s.life.opp} life` : ''}</b>
-      <button class="b3 danger" data-rmmo="${idx}">Remove</button></div>
-      <label class="lb">What happened<textarea class="in" rows="2" data-k="review.moments.${idx}.what" maxlength="240">${esc(x.what)}</textarea></label>
-      <div class="lb">Verdict${seg('review.moments.' + idx + '.v', VERDICTS.map(v => [v[0], `<b class="mono">${esc(v[0])}</b> ${v[1]}`]), x.v)}</div>
-      <label class="lb">${x.v === '!' || x.v === '!!' ? 'Why it worked' : 'Better line'}<textarea class="in" rows="3" data-k="review.moments.${idx}.better" maxlength="500">${esc(x.better)}</textarea></label>
-      ${s ? `<div class="snap">${side('You', s.life.you, s.you, s.hand.length ? `<div style="margin-top:6px"><span class="muted">In hand:</span> ${chipsG(s.hand)}</div>` : '')}${side('Opponent', s.life.opp, s.opp, s.oppHand != null ? `<div class="muted" style="margin-top:6px">${s.oppHand} cards in hand</div>` : '')}</div>
-      <label class="tg"><input type="checkbox" data-k="review.moments.${idx}.board" ${x.board !== false ? 'checked' : ''}>Show this board in the PDF</label>` : ''}
+      <div class="mh"><b class="mono">${u('turnOf', { t: x.t, who: x.who === 'yo' ? u('yourTurn') : u('theirTurn') })}${s ? ` · ${s.life.you}–${s.life.opp} ${u('life')}` : ''}</b>
+      <button class="b3 danger" data-rmmo="${idx}">${u('remove')}</button></div>
+      <label class="lb">${u('what')}<textarea class="in" rows="2" data-k="review.moments.${idx}.what" maxlength="240">${esc(x.what)}</textarea></label>
+      <div class="lb">${u('verdict')}${seg('review.moments.' + idx + '.v', VERDICTS().map(v => [v[0], `<b class="mono">${esc(v[0])}</b> ${v[1]}`]), x.v)}</div>
+      <label class="lb">${x.v === '!' || x.v === '!!' ? u('whyWorked') : u('betterLine')}<textarea class="in" rows="3" data-k="review.moments.${idx}.better" maxlength="500">${esc(x.better)}</textarea></label>
+      ${s ? `<div class="snap">${side(u('you'), s.life.you, s.you, s.hand.length ? `<div style="margin-top:6px"><span class="muted">${u('inHand')}</span> ${chipsG(s.hand)}</div>` : '')}${side(u('opp'), s.life.opp, s.opp, s.oppHand != null ? `<div class="muted" style="margin-top:6px">${u('oppHand', { n: s.oppHand })}</div>` : '')}</div>
+      <label class="tg"><input type="checkbox" data-k="review.moments.${idx}.board" ${x.board !== false ? 'checked' : ''}>${u('showBoard')}</label>` : ''}
       <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">
-        <label class="shot" title="Add an image">${x.img ? `<img src="${esc(x.img)}" alt="Image for turn ${x.t}">` : 'Add an image<br>(optional screenshot)'}<input type="file" accept="image/png,image/jpeg,image/webp" class="hide" data-img="${idx}"></label>
-        ${x.img ? `<button class="b3" data-rmimg="${idx}">Remove image</button>` : ''}
+        <label class="shot" title="${u('addImg')}">${x.img ? `<img src="${esc(x.img)}" alt="${u('imgFor', { t: x.t })}">` : u('addImgHint')}<input type="file" accept="image/png,image/jpeg,image/webp" class="hide" data-img="${idx}"></label>
+        ${x.img ? `<button class="b3" data-rmimg="${idx}">${u('removeImg')}</button>` : ''}
       </div></article>`;
   }
 
@@ -216,63 +227,63 @@
     const langOpts = Object.keys(I18N).map(k => `<option value="${k}" ${k === lang ? 'selected' : ''}>${esc(I18N[k].langName)}</option>`).join('');
 
     $('#edCol').innerHTML = `
-<section id="s0" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">0 · Order</h2>
-<div class="row"><label class="lb">Buyer name<input class="in" data-k="order.buyer" value="${esc(cur.order.buyer)}" maxlength="60"></label>
-<label class="lb">Metafy order<input class="in mono" data-k="order.id" value="${esc(cur.order.id)}" maxlength="40"></label>
-<label class="lb">Report language<select class="in" data-k="order.lang">${langOpts}</select></label></div>
-<label class="lb">Buyer's question (optional, shown on the cover)<textarea class="in" rows="2" data-k="order.question" maxlength="240">${esc(cur.order.question)}</textarea></label>
+<section id="s0" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">0 · ${u('s0')}</h2>
+<div class="row"><label class="lb">${u('buyer')}<input class="in" data-k="order.buyer" value="${esc(cur.order.buyer)}" maxlength="60"></label>
+<label class="lb">${u('metafyOrder')}<input class="in mono" data-k="order.id" value="${esc(cur.order.id)}" maxlength="40"></label>
+<label class="lb">${u('reportLang')}<select class="in" data-k="order.lang">${langOpts}</select></label></div>
+<label class="lb">${u('question')}<textarea class="in" rows="2" data-k="order.question" maxlength="240">${esc(cur.order.question)}</textarea></label>
 </section>
 
-<section id="s1" class="card" style="display:flex;flex-direction:column;gap:16px"><h2 style="font-size:22px">1 · Overall verdict</h2>
-<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end"><div class="lb">Play grade${seg('review.grade', [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']], r.grade)}</div>
-<label class="lb" style="flex:1 1 300px">Headline (cover, one line)<input class="in" data-k="review.headline" value="${esc(r.headline)}" maxlength="110"></label></div>
-<label class="lb">Summary<textarea class="in" rows="5" data-k="review.summary" maxlength="560">${esc(r.summary)}</textarea></label>
-${cur.order.question ? `<label class="lb">Short answer to the buyer's question (cover)<textarea class="in" rows="2" data-k="review.answer" maxlength="220">${esc(r.answer)}</textarea></label>` : ''}
-<div class="lb">Top 3 takeaways (cover)${r.take.map((t, i) => `<div style="display:flex;gap:10px;align-items:center"><span class="num">${i + 1}</span><input class="in" data-k="review.take.${i}" value="${esc(t)}" maxlength="110" aria-label="Takeaway ${i + 1}"></div>`).join('')}</div>
+<section id="s1" class="card" style="display:flex;flex-direction:column;gap:16px"><h2 style="font-size:22px">1 · ${u('s1')}</h2>
+<div style="display:flex;flex-wrap:wrap;gap:20px;align-items:flex-end"><div class="lb">${u('grade')}${seg('review.grade', [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']], r.grade)}</div>
+<label class="lb" style="flex:1 1 300px">${u('headline')}<input class="in" data-k="review.headline" value="${esc(r.headline)}" maxlength="110"></label></div>
+<label class="lb">${u('summary')}<textarea class="in" rows="5" data-k="review.summary" maxlength="560">${esc(r.summary)}</textarea></label>
+${cur.order.question ? `<label class="lb">${u('answer')}<textarea class="in" rows="2" data-k="review.answer" maxlength="220">${esc(r.answer)}</textarea></label>` : ''}
+<div class="lb">${u('takeaways')}${r.take.map((t, i) => `<div style="display:flex;gap:10px;align-items:center"><span class="num">${i + 1}</span><input class="in" data-k="review.take.${i}" value="${esc(t)}" maxlength="110" aria-label="${u('takeawayN', { n: i + 1 })}"></div>`).join('')}</div>
 </section>
 
-<section id="s2" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">2 · Mulligans</h2>
-${m.games.map((gg, i) => `<div class="box"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center"><b>Game ${gg.n} · ${startTxt(gg)} · ${handTxt(gg)}</b>${seg('review.mulls.' + i + '.v', MV, r.mulls[i].v)}</div>
-${gg.hands.slice(0, -1).map((h, k) => `<div><span class="muted">Hand ${k + 1}, sent back:</span><br>${chips(h, true)}</div>`).join('')}
-<div><span class="muted">${gg.mulligans ? 'Kept after ' + gg.mulligans + ' mulligan' + (gg.mulligans > 1 ? 's' : '') : 'Kept'}:</span><br>${chips(gg.kept)}</div>
-${gg.bottomed.length ? `<div><span class="muted">Put on the bottom:</span><br>${chips(gg.bottomed, true)}</div>` : ''}
-<label class="lb">Your comment<textarea class="in" rows="2" data-k="review.mulls.${i}.c" maxlength="400">${esc(r.mulls[i].c)}</textarea></label></div>`).join('')}
+<section id="s2" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">2 · ${u('s2')}</h2>
+${m.games.map((gg, i) => `<div class="box"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center"><b>${u('game')} ${gg.n} · ${startTxt(gg)} · ${handTxt(gg)}</b>${seg('review.mulls.' + i + '.v', MV(), r.mulls[i].v)}</div>
+${gg.hands.slice(0, -1).map((h, k) => `<div><span class="muted">${u('handSent', { n: k + 1 })}</span><br>${chips(h, true)}</div>`).join('')}
+<div><span class="muted">${gg.mulligans ? u('keptAfter', { n: gg.mulligans }) : u('kept')}</span><br>${chips(gg.kept)}</div>
+${gg.bottomed.length ? `<div><span class="muted">${u('bottom')}</span><br>${chips(gg.bottomed, true)}</div>` : ''}
+<label class="lb">${u('yourComment')}<textarea class="in" rows="2" data-k="review.mulls.${i}.c" maxlength="400">${esc(r.mulls[i].c)}</textarea></label></div>`).join('')}
 </section>
 
 <section id="s3" class="card" style="display:flex;flex-direction:column;gap:16px">
-<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="font-size:22px">3 · Replay and key moments</h2>
-${seg('ui.g', m.games.map((x, i) => [i, `Game ${x.n} · ${resTxt(x)} · ${r.moments.filter(y => +y.g === i).length}`]), gi)}</div>
-<p class="muted" style="margin:0">Read the game turn by turn and press “Key moment” on the turns that matter. The board at the end of that turn comes from the file.</p>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="font-size:22px">3 · ${u('s3')}</h2>
+${seg('ui.g', m.games.map((x, i) => [i, `${u('game')} ${x.n} · ${resTxt(x)} · ${r.moments.filter(y => +y.g === i).length}`]), gi)}</div>
+<p class="muted" style="margin:0">${u('replayHelp')}</p>
 <div class="rp">
-<div class="turns" aria-label="Replay of game ${g.n}">
-${g.replay.length ? g.replay.map(T => { const s = snapOf(g, T.t); return `<div class="tn ${marked.has(T.t) ? 'marked' : ''}"><div class="th"><b>T${T.t} · ${T.who === 'yo' ? 'You' : 'Opponent'}${s ? ` <span class="muted">${s.life.you}–${s.life.opp}</span>` : ''}</b><button class="mk" data-mark="${T.t}" data-who="${T.who}">${marked.has(T.t) ? '★ Marked' : 'Key moment'}</button></div>
-<ul>${T.lines.map(l => `<li class="${ML.mine(l) ? 'me' : ''}">${esc(ML.line(l, 'en'))}</li>`).join('') || '<li>Nothing recorded</li>'}</ul></div>`; }).join('') : '<div class="tn"><span class="muted">This game has no replay in the file.</span></div>'}
+<div class="turns" aria-label="${u('replayOf', { n: g.n })}">
+${g.replay.length ? g.replay.map(T => { const s = snapOf(g, T.t); return `<div class="tn ${marked.has(T.t) ? 'marked' : ''}"><div class="th"><b>T${T.t} · ${T.who === 'yo' ? u('you') : u('opp')}${s ? ` <span class="muted">${s.life.you}–${s.life.opp}</span>` : ''}</b><button class="mk" data-mark="${T.t}" data-who="${T.who}">${marked.has(T.t) ? u('marked') : u('markBtn')}</button></div>
+<ul>${T.lines.map(l => `<li class="${ML.mine(l) ? 'me' : ''}">${esc(ML.line(l, uiLang))}</li>`).join('') || `<li>${u('nothing')}</li>`}</ul></div>`; }).join('') : `<div class="tn"><span class="muted">${u('noReplay')}</span></div>`}
 </div>
 <div class="moms">
-${moms.length ? moms.map(o => momentCard(o.x, o.i, g)).join('') : `<div class="box"><b>No key moment in game ${g.n} yet.</b><span class="muted">Mark one in the replay, add one by hand, or say why there isn't one.</span>
-<label class="lb">Note for this game (optional)<input class="in" data-k="review.gameNotes.${gi}" value="${esc((r.gameNotes || {})[gi] || '')}" maxlength="200"></label></div>`}
-<button class="b2" data-addmo="1" style="align-self:flex-start;border-style:dashed">+ Add a moment by hand</button>
+${moms.length ? moms.map(o => momentCard(o.x, o.i, g)).join('') : `<div class="box"><b>${u('noMoment', { n: g.n })}</b><span class="muted">${u('noMomentHelp')}</span>
+<label class="lb">${u('gameNote')}<input class="in" data-k="review.gameNotes.${gi}" value="${esc((r.gameNotes || {})[gi] || '')}" maxlength="200"></label></div>`}
+<button class="b2" data-addmo="1" style="align-self:flex-start;border-style:dashed">${u('addMoment')}</button>
 </div></div>
 </section>
 
-<section id="s4" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">4 · Sideboarding</h2>
-${m.games.length > 1 ? m.games.slice(1).map(gg => `<div class="box"><b>Before game ${gg.n}</b>${gg.sbIn.length || gg.sbOut.length ? `<div class="row"><div><span class="muted">In</span><br>${chips(gg.sbIn)}</div><div><span class="muted">Out</span><br>${chips(gg.sbOut, true)}</div></div>` : '<span class="muted">No changes</span>'}</div>`).join('') +
-`<label class="lb">Your comment<textarea class="in" rows="3" data-k="review.sbC" maxlength="400">${esc(r.sbC)}</textarea></label>` : '<p class="muted" style="margin:0">Best of one: nothing to review here.</p>'}
+<section id="s4" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">4 · ${u('s4')}</h2>
+${m.games.length > 1 ? m.games.slice(1).map(gg => `<div class="box"><b>${u('beforeGame', { n: gg.n })}</b>${gg.sbIn.length || gg.sbOut.length ? `<div class="row"><div><span class="muted">${u('sbIn')}</span><br>${chips(gg.sbIn)}</div><div><span class="muted">${u('sbOut')}</span><br>${chips(gg.sbOut, true)}</div></div>` : `<span class="muted">${u('noChanges')}</span>`}</div>`).join('') +
+`<label class="lb">${u('yourComment')}<textarea class="in" rows="3" data-k="review.sbC" maxlength="400">${esc(r.sbC)}</textarea></label>` : `<p class="muted" style="margin:0">${u('bo1')}</p>`}
 </section>
 
-<section id="s5" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">5 · Action plan</h2>
-${r.plan.map((p, i) => `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Cinzel,serif;color:var(--gold)">Priority ${i + 1}</span>${r.plan.length > 1 ? `<button class="b3" data-rmplan="${i}">Remove</button>` : ''}</div>
-<label class="lb">What to work on<input class="in" data-k="review.plan.${i}.t" value="${esc(p.t)}" maxlength="70"></label>
-<label class="lb">Why<input class="in" data-k="review.plan.${i}.w" value="${esc(p.w)}" maxlength="120"></label>
-<label class="lb">How to practise it<textarea class="in" rows="2" data-k="review.plan.${i}.d" maxlength="280">${esc(p.d)}</textarea></label></div>`).join('')}
-${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:flex-start;border-style:dashed">+ Add priority (up to 3)</button>' : ''}
+<section id="s5" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">5 · ${u('s5')}</h2>
+${r.plan.map((p, i) => `<div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-family:Cinzel,serif;color:var(--gold)">${u('priority', { n: i + 1 })}</span>${r.plan.length > 1 ? `<button class="b3" data-rmplan="${i}">${u('remove')}</button>` : ''}</div>
+<label class="lb">${u('planWhat')}<input class="in" data-k="review.plan.${i}.t" value="${esc(p.t)}" maxlength="70"></label>
+<label class="lb">${u('planWhy')}<input class="in" data-k="review.plan.${i}.w" value="${esc(p.w)}" maxlength="120"></label>
+<label class="lb">${u('planHow')}<textarea class="in" rows="2" data-k="review.plan.${i}.d" maxlength="280">${esc(p.d)}</textarea></label></div>`).join('')}
+${r.plan.length < 3 ? `<button class="b2" data-addplan="1" style="align-self:flex-start;border-style:dashed">${u('addPlan')}</button>` : ''}
 </section>
 
-<section id="s6" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">6 · What went well &amp; closing note</h2>
-<div class="lb">What the player did well${r.well.map((t, i) => `<input class="in" data-k="review.well.${i}" value="${esc(t)}" maxlength="120" aria-label="Did well ${i + 1}">`).join('')}</div>
-<label class="lb">Closing note (signed)<textarea class="in" rows="4" data-k="review.note" maxlength="520">${esc(r.note)}</textarea></label>
+<section id="s6" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">6 · ${esc(u('s6'))}</h2>
+<div class="lb">${u('didWell')}${r.well.map((t, i) => `<input class="in" data-k="review.well.${i}" value="${esc(t)}" maxlength="120" aria-label="${u('didWellN', { n: i + 1 })}">`).join('')}</div>
+<label class="lb">${u('note')}<textarea class="in" rows="4" data-k="review.note" maxlength="520">${esc(r.note)}</textarea></label>
 </section>
-<div style="display:flex;flex-wrap:wrap;gap:12px"><button class="b1" data-go="gen">Generate PDF</button><button class="b2" data-go="list">Back to reviews</button></div>`;
+<div style="display:flex;flex-wrap:wrap;gap:12px"><button class="b1" data-go="gen">${u('toGen')}</button><button class="b2" data-go="list">${u('backToList')}</button></div>`;
   }
 
   /* ---------------- generate ---------------- */
@@ -284,10 +295,10 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
     $('#fname').value = fname();
     $('#codeRow').classList.toggle('hide', !cur.opts.cta);
     const miss = m.games.filter((g, i) => !r.moments.some(x => +x.g === i) && !(r.gameNotes || {})[i]).map(g => g.n);
-    $('#checks').innerHTML = SECT.map((n, i) => `<div class="chk ${p.s[i] ? '' : 'warn'}"><span aria-hidden="true" style="width:18px">${p.s[i] ? '✓' : '!'}</span><span>${p.s[i] ? n : n + ': not finished'} ${p.s[i] ? '' : `<a href="#" data-jump="s${i}" style="color:var(--gold)">Go</a>`}</span></div>`).join('') +
-      (miss.length ? `<div class="chk warn"><span aria-hidden="true" style="width:18px">!</span><span>Game ${miss.join(', ')}: no key moment and no note.</span></div>` : '');
+    $('#checks').innerHTML = SECT().map((n, i) => `<div class="chk ${p.s[i] ? '' : 'warn'}"><span aria-hidden="true" style="width:18px">${p.s[i] ? '✓' : '!'}</span><span>${p.s[i] ? n : u('notFinished', { s: n })} ${p.s[i] ? '' : `<a href="#" data-jump="s${i}" style="color:var(--gold)">${u('go')}</a>`}</span></div>`).join('') +
+      (miss.length ? `<div class="chk warn"><span aria-hidden="true" style="width:18px">!</span><span>${u('missMoments', { g: miss.join(', ') })}</span></div>` : '');
     $('#genState').classList.add('hide');
-    $('#markDone').textContent = cur.status === 'delivered' ? 'Delivered ✓ (undo)' : 'Mark as delivered';
+    $('#markDone').textContent = cur.status === 'delivered' ? u('delivered') : u('markDone');
     preview();
   }
   let prevT = null;
@@ -297,8 +308,8 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
       const host = $('#stage');
       const pages = PDF.build(cur, host);
       const pv = $('#preview');
-      pv.innerHTML = `<div class="muted">${pages.length} pages · A4 · preview</div>`;
-      pages.forEach((pg, i) => { const w = document.createElement('div'); w.className = 'pw'; w.setAttribute('aria-label', 'Page ' + (i + 1)); w.appendChild(pg); pv.appendChild(w); });
+      pv.innerHTML = `<div class="muted">${u('pagesInfo', { n: pages.length })}</div>`;
+      pages.forEach((pg, i) => { const w = document.createElement('div'); w.className = 'pw'; w.setAttribute('aria-label', u('page', { n: i + 1 })); w.appendChild(pg); pv.appendChild(w); });
       host.innerHTML = '';
       fit();
     }, 120);
@@ -320,20 +331,20 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
   }
   async function generate() {
     const btn = $('#genBtn'), st = $('#genState'), bar = $('#genBar'), tx = $('#genTxt');
-    btn.disabled = true; st.classList.remove('hide'); bar.style.width = '0'; tx.textContent = 'Preparing the pages…';
+    btn.disabled = true; st.classList.remove('hide'); bar.style.width = '0'; tx.textContent = u('preparing');
     const host = $('#stage');
     try {
       await document.fonts.ready;
       const pages = PDF.build(cur, host);
-      const blob = await PDF.toPdf(pages, (i, n) => { tx.textContent = i < n ? `Drawing page ${i + 1} of ${n}…` : 'Finishing…'; bar.style.width = (i / n * 100) + '%'; });
+      const blob = await PDF.toPdf(pages, (i, n) => { tx.textContent = i < n ? u('drawing', { i: i + 1, n }) : u('finishing'); bar.style.width = (i / n * 100) + '%'; });
       const name = ($('#fname').value.trim() || fname()).replace(/\.pdf$/i, '') + '.pdf';
-      tx.textContent = 'Saving ' + name + '…';
+      tx.textContent = u('saving', { f: name });
       const res = await saveBlob(blob, name);
-      tx.textContent = res === 'declined' ? 'Download cancelled.' : `Done: ${name} (${Math.round(blob.size / 1024)} KB).`;
+      tx.textContent = res === 'declined' ? u('cancelled') : u('done', { f: name, k: Math.round(blob.size / 1024) });
       if (cur.status !== 'delivered') { cur.status = 'draft'; saveSoon(); }
     } catch (e) {
       console.error(e);
-      tx.textContent = 'The PDF couldn’t be made. Try again; if it keeps failing, use “Print or save as PDF”.';
+      tx.textContent = u('genFail');
     } finally { host.innerHTML = ''; btn.disabled = false; }
   }
   async function doPrint() {
@@ -351,7 +362,7 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
   function ask(title, text, yes, no) {
     return new Promise(res => {
       $('#modal-h').textContent = title; $('#modal-p').textContent = text;
-      $('#modalYes').textContent = yes || 'OK'; $('#modalNo').textContent = no || 'Cancel';
+      $('#modalYes').textContent = yes || u('ok'); $('#modalNo').textContent = no || u('cancel');
       $('#modal').classList.remove('hide'); $('#modalYes').focus();
       const done = v => { $('#modal').classList.add('hide'); $('#modalYes').onclick = $('#modalNo').onclick = null; res(v); };
       $('#modalYes').onclick = () => done(true); $('#modalNo').onclick = () => done(false);
@@ -369,7 +380,7 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
     if (d.open) { cur = reviews.find(r => r.id === d.open); cur.ui = cur.ui || { g: 0 }; return show('editor'); }
     if (d.del) {
       const rv = reviews.find(r => r.id === d.del);
-      if (await ask('Delete this review?', `${rv.order.buyer || 'This review'} (${rv.match.deck} vs ${rv.match.opp}) will be removed from this computer. This can’t be undone.`, 'Delete', 'Cancel')) {
+      if (await ask(u('delH'), u('delP', { b: rv.order.buyer || u('thisReview'), m: rv.match.deck + ' vs ' + rv.match.opp }), u('delYes'), u('cancel'))) {
         await DB.del(d.del); if (cur && cur.id === d.del) cur = null; renderList(); nav();
       }
       return;
@@ -400,20 +411,25 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
       saveSoon(); renderEditor(); return;
     }
     if (d.rmmo !== undefined) {
-      if (await ask('Remove this key moment?', 'What you wrote for it will be lost.', 'Remove', 'Cancel')) { cur.review.moments.splice(+d.rmmo, 1); saveSoon(); renderEditor(); }
+      if (await ask(u('rmH'), u('rmP'), u('rmYes'), u('cancel'))) { cur.review.moments.splice(+d.rmmo, 1); saveSoon(); renderEditor(); }
       return;
     }
     if (d.rmimg) { cur.review.moments[+d.rmimg].img = ''; saveSoon(); renderEditor(); return; }
     if (d.rmplan) { cur.review.plan.splice(+d.rmplan, 1); saveSoon(); renderEditor(); return; }
     if (d.addplan) { cur.review.plan.push({ t: '', w: '', d: '' }); saveSoon(); renderEditor(); return; }
+    if (t.id === 'uiLang') {
+      uiLang = uiLang === 'pt' ? 'en' : 'pt';
+      try { localStorage.setItem('prs-ui-lang', uiLang); } catch (err) { /* private mode */ }
+      applyStatic(); return show(view);
+    }
     if (t.id === 'genBtn') return generate();
     if (t.id === 'printBtn') return doPrint();
     if (t.id === 'markDone') { cur.status = cur.status === 'delivered' ? 'draft' : 'delivered'; saveSoon(); renderGen(); return; }
     if (t.id === 'copyMsg') {
       const L = I18N[cur.order.lang] || I18N.en;
       const txt = L.delivery.replace('{buyer}', cur.order.buyer || '').replace('{coach}', cur.opts.coach || CFG.coach);
-      try { await navigator.clipboard.writeText(txt); t.textContent = 'Copied'; } catch (err) { t.textContent = 'Copy not available here'; }
-      setTimeout(() => { t.textContent = 'Copy delivery message'; }, 1800);
+      try { await navigator.clipboard.writeText(txt); t.textContent = u('copied'); } catch (err) { t.textContent = u('copyNo'); }
+      setTimeout(() => { t.textContent = u('copyMsg'); }, 1800);
       return;
     }
     if (t.id === 'exportBk') {
@@ -437,22 +453,22 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
     if (el.dataset.k === 'order.lang' && view === 'editor') renderProg();
     if (el.dataset.img != null && el.files && el.files[0]) {
       const f = el.files[0];
-      if (f.size > 4e6) { alertMsg('That image is over 4 MB. Use a smaller screenshot.'); return; }
+      if (f.size > 4e6) { alertMsg(u('bigImg')); return; }
       const fr = new FileReader(); fr.onload = () => { cur.review.moments[+el.dataset.img].img = fr.result; saveSoon(); renderEditor(); }; fr.readAsDataURL(f); return;
     }
     if (el.id === 'file' && el.files[0]) { loadFile(el.files[0]); el.value = ''; }
     if (el.id === 'importBk' && el.files[0]) { importBackup(el.files[0]); el.value = ''; }
   });
-  function alertMsg(s) { ask('Note', s, 'OK', 'Close'); }
+  function alertMsg(s) { ask(u('noteH'), s, u('ok'), u('close')); }
   async function importBackup(f) {
     try {
       const j = JSON.parse(await f.text());
       const list = Array.isArray(j.reviews) ? j.reviews : [];
       let n = 0;
       for (const rv of list) if (rv && rv.id && rv.match && rv.review) { await DB.put(rv); n++; }
-      const msg = $('#loadMsg'); msg.className = 'msg ok'; msg.textContent = `Restored ${n} review${n === 1 ? '' : 's'}.`;
+      const msg = $('#loadMsg'); msg.className = 'msg ok'; msg.textContent = u('restored', { n });
       renderList();
-    } catch (err) { const msg = $('#loadMsg'); msg.className = 'msg'; msg.textContent = 'That file isn’t a backup made with this tool.'; }
+    } catch (err) { const msg = $('#loadMsg'); msg.className = 'msg'; msg.textContent = u('notBackup'); }
   }
   const dz = $('#drop');
   ['dragenter', 'dragover'].forEach(n => dz.addEventListener(n, e => { e.preventDefault(); dz.classList.add('over'); }));
@@ -463,6 +479,7 @@ ${r.plan.length < 3 ? '<button class="b2" data-addplan="1" style="align-self:fle
   /* ---------------- start ---------------- */
   (async () => {
     $('#hdrAcademy').textContent = CFG.academy;
+    applyStatic();
     if (window.claude) $('#printBtn').classList.add('hide');
     await DB.open();
     loadMedia();
