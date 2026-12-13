@@ -71,9 +71,10 @@
   function probe(url) { return new Promise(r => { if (!url) return r(null); const i = new Image(); i.onload = () => r(url); i.onerror = () => r(null); i.src = url; }); }
   async function loadMedia() {
     const m = CFG.media || {};
-    const [a, b, c] = await Promise.all([probe(m.academyLogo), probe(m.manalabLogo), probe(m.signature)]);
-    window.PRS_MEDIA = { academyLogo: a, manalabLogo: b, signature: c };
-    if (a) { const h = $('#hdrLogo'); h.classList.add('img'); h.innerHTML = `<img src="${esc(a)}" alt="${esc(CFG.academy)} logo">`; }
+    const [a, b, c, d] = await Promise.all([probe(m.academyLogo), probe(m.manalabLogo), probe(m.signature), probe(m.academyLogoPdf)]);
+    window.PRS_MEDIA = { academyLogo: d || a, manalabLogo: b, signature: c };
+    if (a) { const h = $('#hdrLogo'); h.classList.add('img'); h.innerHTML = `<img src="${esc(a)}" alt="${esc(CFG.academy)}">`; }
+    if (b) { const k = $('#hdrMl'); k.src = b; k.classList.remove('hide'); }
   }
 
   /* ---------------- helpers ---------------- */

@@ -22,7 +22,8 @@ window.PRS_CONFIG = {
   deliveryDays: 3,
 
   media: {
-    academyLogo: 'assets/logo-academy.png',
+    academyLogo: 'assets/logo-academy.png',          // light emblem, for the dark screens
+    academyLogoPdf: 'assets/logo-academy-dark.png',  // dark emblem, for the light PDF pages
     manalabLogo: 'assets/logo-manalab.png',
     signature: 'assets/signature.png'
   }
