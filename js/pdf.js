@@ -38,8 +38,8 @@
   function header(section) {
     const M = window.PRS_MEDIA || {};
     const lg = M.academyLogo ? `<div class="lg img"><img src="${esc(M.academyLogo)}" alt=""></div>` : `<div class="lg">PA</div>`;
-    const ml = M.manalabLogo ? `<img src="${esc(M.manalabLogo)}" alt="" style="height:16px;width:auto;vertical-align:-3px;margin-right:4px">` : '';
-    return `<div class="ph"><div class="l">${lg}<span class="brand">${esc(CFG.academy)} <span class="x">×</span> ${ml}<span class="ml">ManaLab</span></span></div><span class="s">${esc(section)}</span></div>`;
+    const ml = M.manalabLogo ? `<div class="lg img"><img src="${esc(M.manalabLogo)}" alt="" style="width:30px"></div>` : '';
+    return `<div class="ph"><div class="l">${lg}${ml}<span class="brand" style="margin-left:4px">${esc(CFG.academy)} <span class="x">×</span> <span class="ml">ManaLab</span></span></div><span class="s">${esc(section)}</span></div>`;
   }
 
   function boardHtml(s, t) {
