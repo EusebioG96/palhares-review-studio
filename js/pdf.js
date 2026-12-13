@@ -140,7 +140,7 @@
       const M = window.PRS_MEDIA || {};
       pl.push(`<div style="display:flex;flex-direction:column;gap:12px;padding:16px 20px;border:1.5px solid #17140f;border-radius:6px"><div style="font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:#5e584c;font-weight:600">${esc(t('noteFrom'))}</div><p class="pre" style="margin:0;font-size:14px;line-height:1.65">${esc(r.note)}</p><div style="display:flex;align-items:center;gap:14px">${M.signature ? `<img src="${esc(M.signature)}" alt="" style="height:46px;width:auto;max-width:180px;object-fit:contain">` : ''}<div><b style="font-family:Cinzel,serif;font-size:15px">${esc(o.coach || CFG.coach)}</b><br><span style="font-size:12px;color:#3d382f">${esc(CFG.academy)}</span></div></div></div>`);
     }
-    if (o.cta) pl.push(`<div style="display:flex;align-items:center;justify-content:space-between;gap:20px;padding:16px 20px;border-radius:6px;background:#17140f;color:#f6f2e8"><div><b style="font-family:Cinzel,serif;font-size:16px">${esc(t('deeper'))}</b><br><span style="font-size:12.5px;color:#d6cfbd">${esc(t('book', { academy: CFG.academy }))}</span></div><div style="text-align:right;flex:none"><span style="font-family:'Geist Mono',monospace;font-size:13px">${esc(CFG.metafyLabel)}</span>${o.code ? `<br><span style="font-size:12px;color:#e2b45c">${esc(t('code', { code: o.code }))}</span>` : ''}</div></div>`);
+    if (o.cta) pl.push(`<a href="${esc(metafyUrl())}" target="_blank" rel="noopener" style="display:flex;text-decoration:none;align-items:center;justify-content:space-between;gap:20px;padding:16px 20px;border-radius:6px;background:#17140f;color:#f6f2e8"><div><b style="font-family:Cinzel,serif;font-size:16px">${esc(t('deeper'))}</b><br><span style="font-size:12.5px;color:#d6cfbd">${esc(t('book', { academy: CFG.academy }))}</span></div><div style="text-align:right;flex:none"><span style="font-family:'Geist Mono',monospace;font-size:13px">${esc(CFG.metafyLabel)}</span>${o.code ? `<br><span style="font-size:12px;color:#e2b45c">${esc(t('code', { code: o.code }))}</span>` : ''}</div></a>`);
     out.push({ title: t('plan'), blocks: pl });
     return { out, t };
   }
@@ -176,6 +176,13 @@
     return pages;
   }
 
+  // Metafy link with ManaLab's tag: utm_source=Manalab and nothing else (Eusebio's rule for every Metafy link that comes from ManaLab)
+  function metafyUrl() {
+    const url = new URL(CFG.metafy);
+    url.searchParams.set('utm_source', 'Manalab');
+    return url.toString();
+  }
+
   async function toPdf(pages, onProgress) {
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: 'px', format: [794, 1123], hotfixes: ['px_scaling'], compress: true });
@@ -184,10 +191,16 @@
       const c = await window.html2canvas(pages[i], { scale: 2.5, backgroundColor: '#f6f2e8', useCORS: true, logging: false, windowWidth: 794 });
       if (i) pdf.addPage([794, 1123]);
       pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, 794, 1123, undefined, 'FAST');
+      // the page is a picture: the links go on top of it, where the browser laid them out
+      const caja = pages[i].getBoundingClientRect();
+      for (const a of pages[i].querySelectorAll('a[href^="https://"]')) {
+        const r = a.getBoundingClientRect();
+        pdf.link(r.left - caja.left, r.top - caja.top, r.width, r.height, { url: a.href });
+      }
     }
     onProgress && onProgress(pages.length, pages.length);
     return pdf.output('blob');
   }
 
-  window.PRS_PDF = { build, toPdf, T, fmtDate };
+  window.PRS_PDF = { build, toPdf, T, fmtDate, metafyUrl };
 })();

@@ -27,6 +27,7 @@ Flujo: el comprador exporta el match desde ManaLab y lo manda en el pedido de Me
 - **Dos formas de sacar el PDF**: «Download PDF» lo descarga directamente, como imagen por página. «Print or save as PDF» abre la impresión del navegador y saca un PDF con texto seleccionable.
 - **Varios pedidos**: cada análisis se guarda solo en ese navegador, con su estado (en curso, listo o entregado) y su fecha límite. Avisa si un `.manalab` ya tiene un análisis abierto.
 - **Copia de seguridad**: con «Back up reviews» se guarda un archivo y con «Restore backup» se recupera, por ejemplo para cambiar de ordenador.
+- **Enlace a Metafy en el PDF**: el recuadro final lleva el enlace del perfil de Palhares con `utm_source=Manalab`, y se puede pulsar en los dos tipos de PDF.
 - **Mensaje de entrega** listo para pegar en Metafy, en el idioma del informe.
 
 Privacidad: nada sale del navegador. No hay servidor, cuentas ni analítica.
