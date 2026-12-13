@@ -137,7 +137,8 @@
         turns: maxTurn,
         lives: d.vidas_finales ? { you: d.vidas_finales.yo, opp: d.vidas_finales.rival } : null,
         replay: rp.turns, snaps: rp.snaps,
-        notes: notesText(p.notas).concat(notesText(p.coaches))
+        notes: notesText(p.notas).concat(notesText(p.coaches)),
+        raw: { fila: p.fila, detalle: d }   // kept for the step-by-step replay viewer (js/replay-data.js)
       };
     });
     const wins = games.filter(g => g.result === 'win').length;
@@ -216,5 +217,5 @@
   }
   function mine(l) { return /^yo /.test(l) || /^vida yo/.test(l); }
 
-  window.ManaLabFile = { parse, line, mine, group, W };
+  window.ManaLabFile = { parse, line, mine, group, W, snapSummary };
 })();

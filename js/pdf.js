@@ -42,12 +42,12 @@
     return `<div class="ph"><div class="l">${lg}${ml}<span class="brand" style="margin-left:4px">${esc(CFG.academy)} <span class="x">×</span> <span class="ml">ManaLab</span></span></div><span class="s">${esc(section)}</span></div>`;
   }
 
-  function boardHtml(s, t) {
+  function boardHtml(s, t, exact) {
     if (!s) return '';
     const side = (who, life, x, extra) => `<div><div class="who">${esc(who)} · ${life != null ? esc(life) : '?'} ♥ · ${esc(t('lands', { n: x.lands }))}</div>${x.perms.length ? chipsG(x.perms) : `<span class="muted-p">${esc(t('empty'))}</span>`}${extra || ''}</div>`;
     const hand = s.hand && s.hand.length ? `<div style="margin-top:4px"><span class="muted-p">${esc(t('inHand'))}:</span> ${chipsG(s.hand, true)}</div>` : '';
     const oh = s.oppHand != null ? `<div class="muted-p" style="margin-top:4px">${esc(t('oppHandCount', { n: s.oppHand }))}</div>` : '';
-    return `<div><div class="lbl" style="margin-bottom:4px">${esc(t('board'))}</div><div class="boardp">${side(t('you'), s.life.you, s.you, hand)}${side(t('opp'), s.life.opp, s.opp, oh)}</div></div>`;
+    return `<div><div class="lbl" style="margin-bottom:4px">${esc(exact ? t('boardStep') : t('board'))}</div><div class="boardp">${side(t('you'), s.life.you, s.you, hand)}${side(t('opp'), s.life.opp, s.opp, oh)}</div></div>`;
   }
 
   /* Each section is a list of blocks; blocks are poured into pages and a block
@@ -109,11 +109,11 @@
     const km = [`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:16px"><h1>${esc(t('momentsTitle'))}</h1><div style="display:flex;gap:10px;font-size:10.5px;color:#3d382f;flex-wrap:wrap;justify-content:flex-end">${VERDICTS.map(v => `<span><b style="font-family:'Geist Mono',monospace">${esc(v)}</b> ${esc(t.L.verdicts[v])}</span>`).join('')}</div></div>
       <p style="margin:6px 0 0;font-size:12px;color:#3d382f">${esc(t('momentsIntro'))}</p>`];
     games.forEach((g, gi) => {
-      const ms = (r.moments || []).filter(x => +x.g === gi).sort((a, b) => a.t - b.t);
+      const ms = (r.moments || []).filter(x => +x.g === gi).sort((a, b) => (a.t - b.t) || ((a.pi ?? 0) - (b.pi ?? 0)));
       const gh = `<h2 class="gh">${esc(t('game'))} ${g.n} · ${esc(resLabel(g, t))}</h2>`;
       if (!ms.length) { km.push(`<div style="display:flex;flex-direction:column;gap:8px">${gh}<p class="pre" style="margin:0;line-height:1.55">${esc((r.gameNotes || {})[gi] || t('noMoments'))}</p></div>`); return; }
       ms.forEach((x, k) => {
-        const snap = g.snaps[x.t] ? (g.snaps[x.t].end || g.snaps[x.t].combat) : null;
+        const snap = x.snap || (g.snaps[x.t] ? (g.snaps[x.t].end || g.snaps[x.t].combat) : null);
         const life = snap ? `${snap.life.you}–${snap.life.opp}` : '';
         const good = x.v === '!' || x.v === '!!';
         km.push({ cont: k > 0 ? `<h2 class="gh">${esc(t('game'))} ${g.n} · ${esc(resLabel(g, t))} ${esc(t('cont'))}</h2>` : '', html: `<div style="display:flex;flex-direction:column;gap:8px">${k === 0 ? gh : ''}
@@ -122,7 +122,7 @@
           <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;line-height:1.55">
             ${x.what ? `<b class="pre">${esc(x.what)}</b>` : ''}
             ${x.better ? `<div><span class="lbl">${esc(good ? t('whyWorked') : t('betterLine'))}</span><br><span class="pre">${esc(x.better)}</span></div>` : ''}
-            ${o.boards && x.board !== false && snap ? boardHtml(snap, t) : ''}
+            ${o.boards && x.board !== false && snap ? boardHtml(snap, t, !!x.snap) : ''}
           </div>
           ${o.shots && x.img ? `<img src="${esc(x.img)}" alt="" style="width:190px;height:119px;object-fit:cover;flex:none;border-radius:4px;border:1px solid #8c867a">` : ''}
           </div></div>` });

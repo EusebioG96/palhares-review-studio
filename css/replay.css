@@ -1,0 +1,620 @@
+/* ManaLab replay viewer, ported from ManaLab-source interfaz/estilo.css (tokens, base controls and the «repetición» block).
+   Everything is scoped to .mlrep so it does not touch the rest of the tool. */
+.mlrep {
+  /* superficies: tapete casi negro con un foco de luz arriba; las capas 2 a 4 son velos de hueso sobre la tarjeta */
+  --bg: #0d100f;
+  --bm-radio-mdn: 8px;   /* radio del anuncio de MDN a su tamaño de 728×90 */
+  --fondo-apoyo: #141917;   /* relleno del botón de Metafy (VIS-04); sus estados lo cambian en .apoyo-metafy */
+  /* botón de Metafy (VIS-04): colores de su marca, fuera de la paleta y solo en ese botón */
+  --metafy-fondo-encima: #1d2421; --metafy-fondo-pulsado: #101413;
+  --metafy-borde: linear-gradient(100deg, #F9CED5, #FFE7B7 53%, #D4F2FE);   /* degradado del logotipo */
+  --metafy-sombra: 0 6px 18px rgba(249, 206, 213, 0.14);
+  --luz: #1f2a25;
+  --rail: #0d100f;
+  --sup: #141917;   /* la superficie de tarjeta, opaca: diálogos, menús y lo que flota o se queda fijo al desplazar */
+  --sup2: rgba(236, 230, 214, 0.06);
+  --sup3: rgba(236, 230, 214, 0.09);   /* como mucho .09: el texto apagado encima sigue en 4,5:1 */
+  --sup4: rgba(236, 230, 214, 0.14);
+  --borde: rgba(236, 230, 214, 0.14);
+  --borde2: rgba(236, 230, 214, 0.26);
+  --borde-control: rgba(236, 230, 214, 0.34);   /* contorno de botones y controles; al pasar el ratón, --texto */
+  --contorno: #8c8676;   /* línea de lo «no relleno»: interruptor apagado y resultado de derrota */
+  --campo: rgba(13, 16, 15, 0.7);   /* fondo de campos de texto y desplegables */
+  --hover: rgba(236, 230, 214, 0.07);
+  --velo: rgba(13, 16, 15, 0.8);
+  --velo-visor: rgba(13, 16, 15, 0.92);
+  --linea-fuerte: rgba(236, 230, 214, 0.34);
+  --linea-marca: rgba(236, 230, 214, 0.5);
+
+  /* texto */
+  --texto: #ece6d6;
+  --texto2: #b9b2a1;
+  --apagado: #9a9484;
+
+  /* acción principal: hueso con texto tinta. El rojo de marca queda solo en el logotipo (la imagen) */
+  --acento: #ece6d6;
+  --acento-h: #ffffff;
+  --acento-p: #b9b2a1;
+  --sobre-acento: #0d100f;
+
+  /* estados: lo bueno va en hueso (relleno), lo malo en el salmón de derrota (contorno), el dorado solo avisa */
+  --ok: #ece6d6;
+  --ok-suave: rgba(236, 230, 214, 0.1);
+  --ko: #ef9a86;
+  --ko-suave: rgba(239, 154, 134, 0.1);
+  --oro: #e2b45c;
+  --oro-suave: rgba(226, 180, 92, 0.1);
+  --ko-claro: #ef9a86;
+  --ko-texto: #ef9a86;
+  --ok-borde: rgba(236, 230, 214, 0.4);
+  --ko-borde: rgba(239, 154, 134, 0.4);
+  --oro-borde: rgba(226, 180, 92, 0.3);
+
+  /* tipografía */
+  --f-titulo: "Cinzel", "Marcellus", Georgia, serif;
+  --f-texto: "Geist", "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", "Meiryo UI", "Malgun Gothic", "Microsoft YaHei UI", system-ui, sans-serif;
+  --f-mono: "Geist Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  /* base 15, secundario 14, apagado 13, mínimo 12 */
+  --t-micro: 12px; --t-s: 13px; --t-m: 14px; --t-base: 15px; --t-l: 17px; --t-xl: 22px; --t-h1: 34px; --t-kpi: 40px;
+  --t-cifra: 56px;   /* las dos cifras grandes de la franja de Estadísticas (VIS-10) */
+  --t-marcador-sesion: 68px; --t-marcador-duelo: 60px;   /* el marcador de la sesión y el del duelo, en el Panel (VIS-05) */
+  --esp-etiqueta: 0.08em;   /* separación de letras de las etiquetas de sección, en mayúsculas */
+
+  /* forma: 4 px controles, 6 px tarjetas, 8 px cartas y cajas */
+  --r-tarjeta: 6px; --r-control: 4px; --r-chip: 4px; --r-xs: 4px; --r-carta: 8px;
+  --sombra-flota: 0 12px 32px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(236, 230, 214, 0.14);
+  --marco: inset 0 0 0 4px var(--sup), inset 0 0 0 5px rgba(236, 230, 214, 0.1);   /* doble línea interior de la tarjeta enmarcada */
+
+  /* espaciado (rejilla de 4 px) */
+  --e1: 4px; --e2: 8px; --e3: 12px; --e4: 16px; --e5: 20px; --e6: 24px; --e8: 32px;
+  --ancho-lateral: 216px;   /* la barra lateral, igual en todas las pantallas (VIS-04) */
+
+  /* movimiento */
+  --mov: 140ms ease-out;
+  --latido-orbe: 2.4s;   /* periodo del orbe de estado mientras se registra (VIS-04) */
+  --giro-duelo: 9deg;   /* la placa de cada lado del duelo, girada hacia el centro (VIS-20); al pasar el ratón, --giro-duelo-h */
+  --giro-duelo-h: 4deg;
+  --perspectiva-duelo: 900px;
+  --alto-lado-duelo: 92px;   /* las dos placas miden siempre lo mismo */
+  --mov-duelo: 500ms ease;
+  /* primeros pasos (VIS-06): el círculo del número de cada paso y el abanico de cinco dorsos de «Lo que guardará cada partida».
+     Los dorsos giran --giro-abanico cada uno desde un punto bajo la carta y se echan hacia atrás --inclina-abanico; al pasar el
+     ratón se abren a --giro-abanico-h y se enderezan */
+  --circulo-paso: 36px;
+  --dorso-w: 120px; --dorso-h: 168px; --abanico-alto: 250px; --rombo-dorso: 34px;
+  --perspectiva-abanico: 900px;
+  --giro-abanico: 12deg; --giro-abanico-h: 16deg; --inclina-abanico: 14deg; --inclina-abanico-h: 4deg; --sube-abanico: -8px;
+  --mov-abanico: 300ms ease;
+  /* las cartas del fin de sesión (VIS-15): 168×226 px en una ventana alta y, en una baja, hasta --carta-sesion-h-min de alto */
+  --carta-sesion-h: 226px; --carta-sesion-h-min: 140px; --carta-sesion-proporcion: 0.743;   /* 168 / 226 */
+  --rs-h: clamp(var(--carta-sesion-h-min), calc(var(--alto-ventana) * 0.3), var(--carta-sesion-h));   /* la que se pinta */
+  --rs-w: calc(var(--rs-h) * var(--carta-sesion-proporcion));
+  --sube-sesion: -14px; --mov-sesion: 300ms ease;
+
+  /* repetición: tamaños de carta (.rep los recalcula según el espacio) */
+  --cw: 62px; --lw: 46px; --hw: 52px; --w: 62px;
+  --cw-minimo: 32px;          /* el ancho de carta más pequeño de la mesa: por debajo, las insignias de 12 px tapan la carta */
+  --alto-control-rep: 34px;   /* los botones de la fila de controles de la repetición (con su margen, la fila mide unos 44 px) */
+  --ancho-turno-mesa: 46cqw;  /* el centro de la cabecera de la mesa (turno y frase del evento), sobre el ancho de la cabecera */
+  /* la mesa de la repetición (VIS-09): el tapete se echa hacia atrás --inclina-mesa con esta perspectiva; la carta bajo el ratón sube
+     --levanta-carta de la mesa; las giradas se atenúan a --atenua-girada; la vida de cada jugador, en --t-vida-mesa */
+  --perspectiva-mesa: 1150px; --inclina-mesa: 32deg; --levanta-carta: 40px; --atenua-girada: 0.82; --t-vida-mesa: 44px;
+  --mov-mesa: 200ms ease;
+  --relleno-insignia: 10px;   /* lo que suman el relleno (4 + 4) y el borde (1 + 1) de una insignia de carta, a lo ancho */
+  --wf: var(--cw);   /* el ancho de carta de una fila de la mesa, para solaparlas: cada fila pone el suyo */
+
+  /* colores de carta: la identidad de color del juego en las cartas de relleno de la repetición (sin imagen). No son de la interfaz
+     y quedan fuera de la paleta. --c1 y --c2 son el degradado de la carta; el resto, por color de maná */
+  --c1: #71757d; --c2: #4a4d54;
+  --carta-w1: #e8e0c4; --carta-w2: #a89f7d; --carta-u1: #4677aa; --carta-u2: #223f68; --carta-b1: #5a4f68; --carta-b2: #231d2a;
+  --carta-r1: #bc5642; --carta-r2: #6e2a22; --carta-g1: #47805a; --carta-g2: #234a31; --carta-m1: #86733a; --carta-m2: #6f5a22;
+  --carta-t1: #82725d; --carta-t2: #4a3f31;
+  /* degradado de los asientos de la mesa de Equipo (VIS-13): el mazo más jugado de cada miembro, en tonos apagados para que el texto hueso
+     se lea encima (4,5:1). Como los de arriba, son colores del juego. 1 = el claro, 2 = el oscuro; t = incoloro o desconocido */
+  --carta-mesa-w1: #665f42; --carta-mesa-w2: #24221a; --carta-mesa-u1: #27506f; --carta-mesa-u2: #16222b;
+  --carta-mesa-b1: #3d3550; --carta-mesa-b2: #1a1820; --carta-mesa-r1: #6d2c20; --carta-mesa-r2: #251816;
+  --carta-mesa-g1: #235a3c; --carta-mesa-g2: #14211a; --carta-mesa-t1: #3a3a30; --carta-mesa-t2: #191b18;
+  /* el creador destacado de Aprender (VIS-23): la luz verde y los dorsos de la escena (colores del juego, como las cartas), el velo sobre su imagen y las sombras */
+  --carta-escena-luz: radial-gradient(34em 16em at 86% 46%, rgba(52, 84, 68, 0.85) 0%, rgba(31, 42, 37, 0.5) 46%, rgba(20, 25, 23, 0) 76%);
+  --carta-dorso: linear-gradient(160deg, #222b27, #141917);
+  --velo-escena: linear-gradient(90deg, #141917 0, #141917 40%, rgba(20, 25, 23, 0.55) 66%, rgba(20, 25, 23, 0.18) 100%);
+  --escena-destacado: clamp(7em, 21%, 15em);   /* el ancho de la escena del banner: la tercera columna; el texto nunca entra en ella */
+  --mascara-escena: linear-gradient(90deg, transparent 0, #000 46%);   /* la imagen se funde hacia la izquierda; solo cuenta el alfa */
+  --sombra-dorso: -6px 4px 14px rgba(0, 0, 0, 0.45);
+  --sombra-foto-destacado: 0 0 0 3px var(--sup), 0 0 0 4px var(--oro), 0 10px 22px rgba(0, 0, 0, 0.5);
+  --sombra-barra-fija: 0 10px 18px rgba(0, 0, 0, 0.5);
+  --inclinacion-asiento: 14deg;   /* cuánto se echa hacia atrás un asiento no elegido de la mesa de Equipo */
+  --sombra-asiento: 0 14px 20px rgba(0, 0, 0, 0.45);
+  /* la carta del mes (VIS-18): 660×930 px que se escalan al hueco del diálogo, girada en 3D y con un reflejo que la cruza */
+  --carta-mes-w: 660px; --carta-mes-h: 930px; --perspectiva-carta-mes: 1400px; --giro-carta-mes: -9deg; --inclina-carta-mes: 5deg;
+  --giro-carta-mes-h: 9deg; --inclina-carta-mes-h: -4deg; --mov-carta-mes: 500ms ease; --reflejo-carta-mes: 6s;
+  /* los colores de la carta del mes son los de la carta, no los de la interfaz: llevan el prefijo --carta- como los de la mesa */
+  --carta-mes-filete: rgba(236, 230, 214, 0.28); --carta-mes-linea: rgba(236, 230, 214, 0.3); --carta-mes-rueda: rgba(236, 230, 214, 0.18);
+  --carta-mes-caja: rgba(13, 16, 15, 0.55);
+  --carta-mes-reflejo: linear-gradient(115deg, transparent 30%, rgba(79, 159, 224, 0.24) 42%, rgba(234, 223, 180, 0.32) 50%, rgba(222, 90, 67, 0.24) 58%, transparent 70%);
+  --carta-mes-marco: #101412; --carta-mes-centro: #1a2420; --carta-mes-texto: #d8d1bf; --sombra-carta-mes: 0 50px 80px rgba(0, 0, 0, 0.65);
+  /* las cartas del constructor del plan de Sideboard (VIS-12), con la proporción de una carta de verdad (63 × 88 mm). La no elegida se
+     echa hacia atrás --inclina-naipe; la elegida sube --sube-naipe */
+  --naipe-w: 104px; --naipe-h: 145px; --inclina-naipe: 18deg; --inclina-naipe-h: 8deg; --sube-naipe: -12px; --asoma-naipe: -4px;
+  --perspectiva-naipe: 900px; --mov-naipe: 250ms ease;
+  /* la mano en abanico de una partida (VIS-08): cartas de 118×166 px que se solapan --solape-mano, echadas hacia atrás --inclina-mano;
+     la que está bajo el ratón (o con foco) sube --sube-mano y crece --crece-mano. En un hueco estrecho, más pequeñas */
+  --mano-w: 118px; --mano-h: 166px; --solape-mano: 30px; --solape-mano-8: 44px; --perspectiva-mano: 900px; --inclina-mano: 16deg;
+  --sube-mano: -30px; --crece-mano: 1.08; --mov-mano: 200ms ease;
+  --mano-w-m: 96px; --mano-h-m: 135px; --solape-mano-m: 26px; --solape-mano-8-m: 38px;
+  --mano-w-s: 80px; --mano-h-s: 112px; --solape-mano-s: 22px; --solape-mano-8-s: 30px;
+  --t-vida: 52px;   /* las dos vidas de los momentos clave */
+  --carta-texto: #ffffff; --carta-texto-w: #2a261a; --pip-tinta: #111111;
+  --pip: #cfcabb; --pip-w: #f3eed8; --pip-u: #8ec0ec; --pip-b: #a698b4; --pip-r: #ee8e78; --pip-g: #86c79a;
+  --filo-carta: rgba(0, 0, 0, 0.5); --sombra-carta: rgba(0, 0, 0, 0.65);
+  --placa: rgba(13, 16, 15, 0.88);   /* fondo de las insignias sobre una carta (fuerza, contadores) */
+  /* el degradado de un mazo en el duelo del Panel (VIS-05) usa los colores de los símbolos de maná (--pip-*; sin colores, --contorno):
+     panel_resumen.js los pone en --lado. --gema-velo es lo que se ve de ese degradado sobre la tarjeta */
+  --gema-velo: 0.2;
+
+  /* cajas de mazo (VIS-11): como las cartas de relleno, llevan los colores del mazo, no los de la interfaz, y quedan fuera de la paleta.
+     Por color: el de la piel, su tono oscuro (mazo de un color), el forro (el interior, aclarado) y el canto (el volumen) */
+  --caja-w: #6f6848; --caja-w-oscuro: #24221a; --caja-w-forro: #c9bd8a; --caja-w-canto: #494531;
+  --caja-u: #2a577a; --caja-u-oscuro: #16222b; --caja-u-forro: #5b93c4; --caja-u-canto: #1d3a51;
+  --caja-b: #3b3350; --caja-b-oscuro: #1a1820; --caja-b-forro: #6f62a0; --caja-b-canto: #282336;
+  --caja-r: #7a3220; --caja-r-oscuro: #251816; --caja-r-forro: #c2553c; --caja-r-canto: #502317;
+  --caja-g: #235a3c; --caja-g-oscuro: #14211a; --caja-g-forro: #4f9a6c; --caja-g-canto: #193c29;
+  --caja-c: #3a3a30; --caja-c-oscuro: #191b18; --caja-c-forro: #8c8676; --caja-c-canto: #272821;
+  /* los de la caja que se pinta: los de un mazo incoloro mientras no se sepa otro (.caja-1-*, .caja-2-* y .caja-mono-* los cambian) */
+  --caja-c1: var(--caja-c); --caja-c2: var(--caja-c-oscuro); --caja-forro: var(--texto); --caja-canto: var(--caja-c-canto);
+  --gema-caja: 58px; --gema-solape: -7px;   /* el tamaño de las gemas del frente con uno o dos colores, y cuánto se solapan */
+  --caja-funda: #2a332f;   /* la funda oscura de una carta sin imagen */
+  --caja-luz: rgba(255, 255, 255, 0.16);   /* el brillo de arriba de la piel */
+  --caja-penumbra: rgba(0, 0, 0, 0.34);   /* la parte de abajo de la piel */
+  /* el relieve de la piel (luz arriba y a la izquierda, sombra abajo y a la derecha), la sombra del interior y la del aro van como
+     degradados del fondo, no como sombras interiores difuminadas: con 30 cajas, esas sombras eran un cuarto del tiempo de pintar */
+  --caja-relieve: linear-gradient(rgba(255, 255, 255, 0.2), transparent 2.5px, transparent calc(100% - 4px), rgba(0, 0, 0, 0.4)),
+    linear-gradient(to right, rgba(255, 255, 255, 0.07), transparent 3px, transparent calc(100% - 4px), rgba(0, 0, 0, 0.28));
+  --caja-hondo: linear-gradient(to right, rgba(0, 0, 0, 0.3), transparent 18px, transparent calc(100% - 18px), rgba(0, 0, 0, 0.3)),
+    linear-gradient(rgba(0, 0, 0, 0.3), transparent 18px, transparent calc(100% - 18px), rgba(0, 0, 0, 0.3));
+  --caja-velo-forro: rgba(0, 0, 0, 0.55);   /* el forro se oscurece hacia el fondo */
+  --caja-aro: 0 0 0 5px rgba(13, 16, 15, 0.16);   /* el anillo oscuro; el claro de fuera es su contorno (outline) */
+  --caja-aro-filo: rgba(236, 230, 214, 0.2);
+  --caja-aro-hondo: radial-gradient(closest-side, transparent 58%, rgba(0, 0, 0, 0.16));
+  --caja-sombra-gemas: rgba(0, 0, 0, 0.5);
+  --caja-sombra-texto: 0 1px 2px rgba(0, 0, 0, 0.6);
+  --caja-junta-luz: rgba(255, 255, 255, 0.22);
+  --caja-junta-sombra: rgba(0, 0, 0, 0.5);
+  --caja-suelo: rgba(0, 0, 0, 0.6);
+  --caja-reflejo: linear-gradient(100deg, transparent, rgba(165, 214, 255, 0.22) 35%, rgba(243, 236, 212, 0.36) 50%, rgba(255, 177, 160, 0.22) 65%, transparent);
+  --caja-curva: cubic-bezier(.22, 1, .36, 1);   /* la tapa y las cartas: arrancan rápido y frenan */
+  --caja-dur: .8s;
+  --caja-giro: 24deg;   /* lo que gira la tapa abierta */
+
+  /* fondo de la ventana y superficies translúcidas encima. Sin desenfoques (backdrop-filter): cuestan GPU con Arena en marcha */
+  --fondo-ambiente: radial-gradient(1100px 620px at 64% -8%, var(--luz) 0%, var(--bg) 62%);
+  --vidrio-lateral: rgba(13, 16, 15, 0.6);
+  --vidrio-tarjeta: rgba(20, 25, 23, 0.86);
+  --vidrio-borde: rgba(236, 230, 214, 0.14);
+
+  --alto-ventana: 100vh; --ancho-ventana: 100vw;
+}
+
+/* ---- base controls of the ManaLab app, scoped to the viewer */
+.mlrep { color: var(--texto); font: 400 var(--t-base)/1.45 var(--f-texto); }
+.mlrep svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.mlrep [hidden] { display: none !important; }
+.mlrep .boton { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; border: 1px solid transparent; border-radius: var(--r-control); padding: 0 var(--e4);
+  font-weight: 500; font-size: var(--t-m); white-space: nowrap; cursor: pointer; transition: background var(--mov), border-color var(--mov), color var(--mov), transform 80ms ease-out; }
+.mlrep .boton:active { transform: translateY(1px); }
+.mlrep .boton.primario { background: var(--acento); color: var(--sobre-acento); }
+.mlrep .boton.primario:hover { background: var(--acento-h); }
+.mlrep .boton.secundario { background: transparent; border-color: var(--borde-control); color: var(--texto); }
+.mlrep .boton.secundario:hover { border-color: var(--texto); }
+.mlrep .boton:disabled { opacity: .45; cursor: default; }
+.mlrep .selector { background: var(--campo); border: 1px solid var(--borde2); border-radius: var(--r-control); height: 40px; padding: 0 32px 0 var(--e3); appearance: none; cursor: pointer; color: var(--texto);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a9484' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; background-size: 14px; }
+.mlrep .selector option { background: var(--sup); }
+.mlrep .segmentado { display: inline-flex; gap: var(--e1); }
+.mlrep .segmentado button { border: 1px solid var(--borde2); background: transparent; min-height: 36px; padding: 0 var(--e3); border-radius: var(--r-control); color: var(--texto2); font-size: var(--t-s); font-weight: 500; cursor: pointer; }
+.mlrep .segmentado button:hover { border-color: var(--texto); color: var(--texto); }
+.mlrep .segmentado button.activo { background: var(--texto); border-color: var(--texto); color: var(--sobre-acento); font-weight: 600; }
+.mlrep .bien { color: var(--ok); } .mlrep .mal { color: var(--ko); }
+.mlrep .campo { margin-bottom: var(--e2); }
+.mlrep .campo-tit { display: block; font-size: var(--t-s); color: var(--apagado); margin: 0 0 var(--e2); }
+.mlrep .datos { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e2); margin-bottom: var(--e4); }
+.mlrep .dato { background: var(--sup2); border: 1px solid var(--borde); border-radius: var(--r-control); padding: var(--e2) var(--e3); }
+.mlrep .dato .e-tit { font-size: var(--t-micro); color: var(--apagado); }
+.mlrep .dato .v { font-weight: 500; margin-top: 2px; word-break: break-word; }
+.mlrep .guion { color: var(--apagado); }
+.mlrep .ayuda { font-size: var(--t-m); color: var(--apagado); margin: var(--e2) 0 0; overflow-wrap: anywhere; }
+.mlrep .cartas { display: flex; flex-wrap: wrap; gap: 6px; }
+.mlrep .carta { padding: 2px 8px; border-radius: var(--r-chip); background: var(--sup2); border: 1px solid var(--borde); font-size: var(--t-s); }
+.mlrep .carta b { margin-right: 4px; font-family: var(--f-mono); }
+.mlrep .tabla-scroll { overflow-x: auto; }
+.mlrep .tabla { width: 100%; border-collapse: collapse; font-size: var(--t-m); }
+.mlrep .tabla th, .mlrep .tabla td { padding: var(--e2) var(--e3); border-bottom: 1px solid var(--borde); text-align: left; }
+.mlrep .tabla th { background: var(--sup2); font-size: var(--t-micro); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 500; color: var(--apagado); }
+.mlrep .tabla .num { text-align: right; font-family: var(--f-mono); }
+.mlrep .solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.mlrep .gemas { display: inline-flex; align-items: center; flex: none; vertical-align: middle; margin-right: var(--e1); line-height: 0; }
+.mlrep .g { width: 16px; height: 16px; display: block; flex: none; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--bg); background-position: center; background-size: 100% 100%; background-repeat: no-repeat; }
+.mlrep .g + .g { margin-left: -4px; }
+.mlrep .g.gl { width: 28px; height: 28px; } .mlrep .g.gl + .g.gl { margin-left: -5px; }
+.mlrep .gW { background-image: url(../assets/simbolos/W.svg); } .mlrep .gU { background-image: url(../assets/simbolos/U.svg); }
+.mlrep .gB { background-image: url(../assets/simbolos/B.svg); } .mlrep .gR { background-image: url(../assets/simbolos/R.svg); }
+.mlrep .gG { background-image: url(../assets/simbolos/G.svg); } .mlrep .gC { background-image: url(../assets/simbolos/C.svg); }
+/* additions for the coach tool */
+.mlrep .rep-marcar { gap: var(--e2); padding: 0 var(--e3); font-size: var(--t-s); }
+.mlrep .rep-marcar.hecho { background: var(--oro); border-color: var(--oro); color: #17140f; }
+.mlrep .rep-marcar.hecho svg { fill: currentColor; }
+.mlrep .rl-seg.coach::after { content: ""; position: absolute; bottom: -6px; left: 50%; width: 7px; height: 7px; margin-left: -3.5px; transform: rotate(45deg); background: var(--oro); }
+.mlrep .rep-linea { padding-bottom: 6px; }
+.mlrep .nota-rep { font-size: var(--t-s); }
+
+/* ------------------------------------------------ repetición */
+.rep { container: rep / inline-size;
+  /* tamaño de las cartas: según el ancho del panel y el hueco que deja en alto (--cw-alto, lo mide ajustarMesa), para que la mesa y
+     los controles quepan a la vista; nunca por debajo de --cw-minimo, el mínimo legible */
+  --cw: clamp(var(--cw-minimo), min(5.6cqw, var(--cw-alto, calc(var(--alto-ventana) * .058))), 80px); --lw: calc(var(--cw) * .88);
+  --hw: calc(var(--cw) * .84); }
+/* VIS-09: la mesa (con la frase del evento dentro) arriba y, justo debajo, los controles en una fila con la línea de tiempo fina: se ven
+   los dos sin desplazar. Luego tu mano y las zonas abiertas, la gráfica de vida, los momentos clave, lo propio del paso, los avisos y lo
+   que pasó. El cuerpo de cada paso (#r-cuerpo) se pinta aparte: sus piezas se colocan en la rejilla de .rep con `order` */
+.rep-rejilla { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.rep-rejilla > *, .rep-cuerpo > *, #r-cuerpo > * { grid-column: 1; min-width: 0; margin-bottom: var(--e3); }
+.rep-cuerpo > .rep-mesa { margin-bottom: var(--e2); }
+.rep-rejilla > #r-cuerpo, .rep-cuerpo { display: contents; }
+.rep-paso { order: 1; } .rep-mesa { order: 2; }
+/* el resumen (una fila por turno, larga) va debajo de los controles: «Tablero» queda a mano sin bajar hasta el final de la tabla */
+.rep-sup { order: 3; } .rep-bajo, #r-cuerpo > .tabla-scroll, #r-cuerpo > .ayuda { order: 4; }
+.rep-vida { order: 5; } .rep-hitos { order: 6; }
+.rep-extra { order: 7; } .rep-rejilla > .nota-rep { order: 8; } .rep-lateral { order: 9; } .rep-teclas { order: 10; }
+.rep-paso:empty, .rep-extra:empty, .rep-vida:empty { display: none; }
+@container rep (min-width: 820px) {
+  /* la columna de lo que pasó, a la derecha de todo; la última fila (1fr) se lleva lo que sobre de su altura */
+  .rep-rejilla { grid-template-columns: minmax(0, 1fr) 290px; grid-template-rows: repeat(10, auto) 1fr; column-gap: var(--e4); }
+  .rep-lateral { grid-column: 2; grid-row: 1 / -1; position: sticky; top: var(--e2); max-height: calc(var(--alto-ventana) - 160px);
+    overflow-y: auto; }
+}
+/* los controles, justo debajo de la mesa y en el flujo de la página (nada pegado encima de ella): una sola fila baja de --alto-control-rep
+   y la línea de tiempo fina debajo */
+.rep-sup { container: rep-controles / inline-size; padding: var(--e1) var(--e3) var(--e2); border-radius: var(--r-tarjeta);
+  background: var(--sup); border: 1px solid var(--vidrio-borde); display: flex; flex-direction: column; gap: var(--e1); }
+.rep-cab { display: flex; align-items: center; gap: var(--e2); flex-wrap: nowrap; min-width: 0; }
+.rep-cab > * { flex: none; }
+.rep-cab .boton, .rep-cab .segmentado button, .rep-play .rep-vel { min-height: var(--alto-control-rep); height: var(--alto-control-rep); }
+.rep-flecha { padding: 0 var(--e3); gap: var(--e2); font-size: var(--t-m); line-height: 1; white-space: nowrap; }
+.rep-flecha > span[aria-hidden] { font-size: var(--t-xl); line-height: 1; }
+.rep-flecha:disabled { opacity: .35; cursor: default; }
+/* «Paso 176 de 350 · Turno 13» entre las flechas, en una línea. Con mesa, el turno grande ya está en su cabecera: el título se
+   calla a la vista (sigue para el lector de pantalla) */
+.rep-cab > .rep-tit { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: var(--e2);
+  text-align: center; }
+.rep-tit b, .rep-tit span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rep-tit b { font-size: var(--t-m); font-weight: 500; flex: 0 1 auto; }
+.rep-tit span { font-size: var(--t-s); color: var(--apagado); flex: 0 1 auto; }
+.rep:has(.rep-cuerpo[data-forma="mesa"]) #r-tit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.rep-ampliar { gap: var(--e2); padding: 0 var(--e3); font-size: var(--t-s); }
+/* si la fila no cabe, primero «Ampliar» y luego las flechas se quedan en su icono: su nombre se oculta solo a la vista (lo siguen leyendo
+   el lector de pantalla y el title), y «Paso 176 de 350 · Turno 13» no se corta */
+@container rep-controles (max-width: 1000px) {
+  .rep-ampliar > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+}
+@container rep-controles (max-width: 700px) {
+  .rep-flecha-txt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .rep-flecha { min-width: var(--alto-control-rep); justify-content: center; padding: 0 var(--e2); }
+}
+.rep svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.nota-rep { margin: 0; }
+.rep-teclas { margin: 0; }
+
+/* línea de tiempo: un tramo por paso, turnos numerados, gráfica de vida debajo */
+.rep-linea { position: relative; }
+.rl-nums, .rl-segs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.rl-num { font: 500 var(--t-micro)/14px var(--f-mono); color: var(--apagado); text-align: center; white-space: nowrap;
+  justify-self: center; }
+.rl-num.oculto { visibility: hidden; }
+.rl-seg { position: relative; height: 14px; border: 0; padding: 0; background: var(--sup3); border-right: 1px solid var(--sup);
+  cursor: pointer; }
+.rl-seg.yo { background: var(--ok-borde); }
+.rl-seg.rival { background: var(--ko-borde); }
+.rl-seg.inicio, .rl-seg.final { background: var(--sup4); }
+.rl-seg:hover { filter: brightness(1.3); }
+.rl-seg.cmb::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--texto2); }
+.rl-seg.hito::after { content: ""; position: absolute; top: 3px; left: 50%; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--texto); }
+.rl-seg.con-nota { box-shadow: inset 0 -5px 0 var(--texto); }
+.rl-seg.actual { outline: 2px solid var(--texto); outline-offset: -2px; z-index: 1; }
+.rl-seg:first-child { border-radius: var(--r-xs) 0 0 var(--r-xs); } .rl-seg:last-child { border-radius: 0 var(--r-xs) var(--r-xs) 0; border-right: 0; }
+.rep .rl-vida { display: block; width: 100%; height: 24px; overflow: visible; }
+.rl-vida polyline { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.rl-vida .yo { stroke: var(--ok); } .rl-vida .rival { stroke: var(--ko); stroke-dasharray: 4 3; }
+.rl-vida .ahora { stroke: var(--texto); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .6; }
+.rep-hitos { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e2); }
+.rep-hitos:empty { display: none; }
+.rep-hitos-tit { font-size: var(--t-micro); color: var(--apagado); margin-right: var(--e1); }
+.rh { display: inline-flex; align-items: center; gap: 5px; min-height: 26px; padding: 0 var(--e2); border-radius: var(--r-chip); border: 1px solid var(--borde2); background: var(--sup2); color: var(--texto2); font-size: var(--t-s); cursor: pointer; }
+.rh:hover { background: var(--sup3); color: var(--texto); }
+.rh.actual { border-color: var(--texto); color: var(--texto); }
+.rh.k-vida svg { color: var(--ko); } .rh.k-ataque svg { color: var(--texto); }
+
+/* «Lo que pasó»: su propio contenedor, de altura acotada: un turno de 100 eventos no alarga la página, la lista se desplaza dentro de sí misma (ML-107) */
+.rep-lista { max-height: clamp(150px, calc(var(--alto-ventana) * .36), 340px); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: var(--e2); }
+.rep-lista > * { flex-shrink: 0; }
+.rep-mesa, .rep-lateral { display: flex; flex-direction: column; gap: var(--e3); min-width: 0; }
+.rep-cambios { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e1) var(--e2); }
+.rep-cambios-tit { flex-basis: 100%; }
+.rep-cambios-tit { font-size: var(--t-micro); color: var(--apagado); margin-right: var(--e1); }
+.rcb { display: inline-flex; align-items: center; gap: 5px; min-height: 24px; padding: 0 var(--e2); border-radius: var(--r-chip); border: 1px solid var(--borde2); background: var(--sup2); font-size: var(--t-s); color: var(--texto2); cursor: zoom-in; }
+.rcb b { color: var(--texto); font-weight: 500; }
+.rcb.entra, .rcb.roba { border-color: var(--ok-borde); } .rcb.entra svg, .rcb.roba svg { color: var(--ok); }
+.rcb.sale { border-color: var(--ko-borde); } .rcb.sale svg { color: var(--ko); }
+
+/* la mesa (VIS-09): cabecera con la vida de cada uno y el turno; el tapete inclinado con cuatro filas; las zonas abiertas y tu mano */
+.rep-tablero { display: flex; flex-direction: column; gap: var(--e2); padding: var(--e3) var(--e4) var(--e2);
+  border-radius: var(--r-tarjeta); border: 1px solid var(--vidrio-borde); background: var(--vidrio-tarjeta); overflow: hidden; }
+/* la cabecera en dos líneas: la vida de cada uno con el turno en medio y, debajo, sus zonas, cada lado con la mitad del ancho (en la
+   columna de su vida no cabían y partían la cabecera en tres líneas, que le quitaban alto al tapete) */
+.mesa-cab { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); align-items: center; gap: var(--e1) var(--e3); }
+.mesa-cab > .rj { display: contents; }
+.rj.rival > .rj-linea { grid-area: 1 / 1; } .rj.yo > .rj-linea { grid-area: 1 / 4; justify-self: end; }
+.mesa-cab > .mesa-turno { grid-area: 1 / 2 / 2 / 4; }
+.rj.rival > .rj-zonas { grid-area: 2 / 1 / 3 / 3; } .rj.yo > .rj-zonas { grid-area: 2 / 3 / 3 / 5; }
+/* las zonas miden siempre lo que el chip con el abanico de la mano del rival (26 px + su borde y relleno): con él o sin él (la mano
+   inicial), la cabecera tiene el mismo alto y las cartas no cambian de tamaño al pasar de un paso a otro */
+.mesa-cab .rj-zonas { min-height: 30px; align-items: center; }
+.mesa-turno { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: var(--e1); }
+.mesa-turno > b { font: 400 var(--t-xl)/1.2 var(--f-titulo); }
+.mesa-turno > span { font-size: var(--t-s); color: var(--apagado); min-height: 1.4em; }
+.rj { display: flex; flex-direction: column; gap: var(--e1); min-width: 0; }
+.rj.yo { align-items: flex-end; }
+.rj-linea { display: flex; align-items: center; gap: var(--e3); min-width: 0; max-width: 100%; }
+.rj.yo .rj-linea { flex-direction: row-reverse; }
+.rj-linea .gemas { margin: 0; }
+.rj-nom { font-size: var(--t-micro); letter-spacing: var(--esp-etiqueta); text-transform: uppercase; color: var(--apagado);
+  overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.rj-vida { display: flex; align-items: baseline; gap: var(--e2); flex: none; }
+.rj.yo .rj-vida { flex-direction: row-reverse; }
+.rj-vida b { font: 400 var(--t-vida-mesa)/1 var(--f-titulo); color: var(--texto); }
+.rj-delta { font: 500 var(--t-m) var(--f-mono); } .rj-delta.bien { color: var(--ok); } .rj-delta.mal { color: var(--ko); }
+.rj.yo .rj-zonas { justify-content: flex-end; }
+/* el tapete: una sola capa inclinada, plana por dentro. Solo el camino hasta la carta bajo el ratón (o con el foco) entra en 3D para que
+   esa carta se levante: con todas las cartas en 3D, cada paso tardaba unos 25 ms más en pintarse con 80 cartas en la mesa */
+.mesa-escena { perspective: var(--perspectiva-mesa); padding: 0 var(--e2);
+  /* al inclinarse, el tapete se ve más bajo que la caja que ocupa: se recupera ese hueco de arriba (un 21 % de su alto) */
+  margin-top: calc(var(--cw) * -1.18 - 20px); pointer-events: none; }   /* su caja se mete bajo la cabecera: no le quita los clics */
+.mesa-tapete { pointer-events: auto; }
+.mesa-cab { position: relative; z-index: 1; container-type: inline-size; }
+/* el turno y, debajo, la frase del evento: cada uno en una línea, que se corta con «…» si no cabe (la frase entera está en «Lo que
+   pasó» y la lee el lector de pantalla). Como mucho --ancho-turno-mesa de la cabecera: el resto es para la vida de cada uno */
+.mesa-cab > .mesa-turno { max-width: var(--ancho-turno-mesa); min-width: 0; justify-self: center; }
+.mesa-turno > b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mesa-turno .rep-evento { min-height: 0; max-width: 100%; padding: 0 0 0 var(--e2); border-width: 0 0 0 3px; background: none;
+  flex-wrap: nowrap; align-items: center; justify-content: center; gap: var(--e2); font-size: var(--t-m); line-height: 1.3;
+  color: var(--texto2); }
+.mesa-turno .re-txt { flex: 0 1 auto; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mesa-turno .re-fase, .mesa-turno .re-inc { flex: none; }
+.mesa-tapete { transform: rotateX(var(--inclina-mesa)); transform-origin: 50% 100%; display: flex; flex-direction: column;
+  gap: var(--e1); padding: var(--e2) var(--e5); border-radius: 14px; border: 1px solid var(--linea-fuerte);
+  background: radial-gradient(ellipse at 50% 40%, var(--luz) 0%, var(--sup) 78%);
+  box-shadow: var(--marco), 0 44px 60px -20px var(--sombra-carta); }
+.mesa-tapete:is(:hover, :focus-within),
+.mesa-tapete :is(.rt, .rt-filas, .rf, .rt-centro, .rt-pila, .cp):is(:hover, :focus-within) { transform-style: preserve-3d; }
+.rt, .rt-filas { display: flex; flex-direction: column; gap: var(--e1); min-width: 0; }
+/* una fila: una sola línea centrada. Si no caben, cada carta se monta sobre la anterior lo justo (--n cartas que ocupan --u anchos) */
+.mesa-tapete .rf { --wf: var(--cw); position: relative; display: flex; flex-wrap: nowrap; justify-content: center; align-items: center;
+  min-width: 0;
+  height: calc(var(--wf) * 1.4 + var(--e1)); padding: 0 var(--e1); }
+.mesa-tapete .rt-pila:empty { display: none; }   /* sin nada en la pila, la raya del centro sigue entera */
+.mesa-tapete .rf.tierras { --wf: var(--lw); }
+/* cada fila en su capa: al pasar de paso solo se vuelve a pintar la que cambia (con 80 cartas, el paso pintaba en el doble de tiempo) */
+.mesa-tapete .rf { will-change: transform; }
+.mesa-tapete .rf > .cp + .cp { margin-left: min(var(--e2), calc((100% - var(--u, 1) * var(--wf)) / max(var(--n, 1) - 1, 1))); }
+.mesa-tapete .cp { transition: transform var(--mov); }
+/* la caja de la carta no se mueve: suben lo que lleva dentro (imagen e insignias), que no recibe el ratón. Así el clic y el :hover se
+   deciden por las cajas sin levantar, las que se ven, y una carta levantada no tapa a las dos siguientes de una fila solapada */
+.mesa-tapete .cp > * { pointer-events: none; transition: translate var(--mov-mesa); }
+.mesa-tapete .cp:hover > *, .mesa-tapete .cp:focus-visible > * { translate: 0 0 var(--levanta-carta); }
+.mesa-tapete .cp:hover { z-index: auto; }   /* encima de sus vecinas solo se pinta lo que sube, no su caja */
+.mesa-tapete .cp:focus-visible { outline: none; }
+.mesa-tapete .cp:focus-visible > .cp-img { outline: 2px solid var(--texto); outline-offset: 2px; }
+/* con el ratón sobre el tapete solo sube la carta de debajo: la que tiene el foco (al cerrar la ampliada con Escape) baja */
+.mesa-tapete:hover .cp:focus-visible:not(:hover) > * { translate: none; }
+.mesa-tapete .cp.girada { opacity: var(--atenua-girada); }
+.mesa-tapete .cp.girada:hover, .mesa-tapete .cp.girada:focus-visible { opacity: 1; }
+/* con las cartas solapadas, lo que llevan encima pasa al borde izquierdo, que es el que se ve */
+.rf.solapa .cp-pt, .rf.solapa .cp-ley, .rf.solapa .cp.girada .cp-pt { right: auto; left: -3px; }
+.rf.solapa .cp-ico.nuevo { left: -6px; right: auto; top: 14px; }
+.rf.solapa .cp-n { right: auto; left: -3px; }
+/* y se ve entera o no se ve: si no cabe en lo que asoma su carta (su ancho más el margen, negativo, de la siguiente), se oculta, y
+   vuelve al levantarla. Mide --letras caracteres de letra monoespaciada más su relleno y su borde (--relleno-insignia). El ancho de
+   las filas (--ancho-fila) lo pone ajustarMesa: con la fila como contenedor, el ancho de carta (en cqw de .rep) se mediría en ella */
+.rf.solapa .cp { --ancho-cp: var(--w); } .rf.solapa .cp.girada { --ancho-cp: calc(var(--w) * 1.4); }
+.rf.solapa .cp:not(:last-child) > :is(.cp-pt, .cp-ley, .cp-n, .cp-ctr) {
+  --asoma: calc(var(--ancho-cp, var(--w))
+    + min(var(--e2), (var(--ancho-fila, 0px) - var(--u, 1) * var(--wf)) / max(var(--n, 1) - 1, 1)));
+  clip-path: inset(0 clamp(0px, (var(--letras, 0) * 1ch + var(--relleno-insignia) - var(--asoma, 0px)) * 1000, 100vw) 0 0); }
+.rf.solapa .cp:not(:last-child):hover > :is(.cp-pt, .cp-ley, .cp-n, .cp-ctr) { clip-path: none; }
+.rf.mano { display: flex; flex-wrap: wrap; gap: 6px; align-items: flex-end; min-height: calc(var(--hw) * 1.4); }
+.rt-centro { display: flex; align-items: center; gap: var(--e3); min-height: var(--e3); color: var(--apagado); font-size: var(--t-micro); }
+.rt-centro::before, .rt-centro::after { content: ""; flex: 1; height: 1px; background: var(--linea-fuerte); }
+.rep-bajo { display: flex; flex-direction: column; gap: var(--e3); }
+.mesa-zonas { display: flex; flex-direction: column; gap: var(--e2); }
+.mesa-zonas:empty { display: none; }
+.mesa-pie { display: flex; flex-direction: column; gap: var(--e2); }
+.mesa-pie .ayuda { margin: 0; }
+.rt-mano { display: flex; align-items: flex-start; gap: var(--e3); padding: var(--e2) var(--e3); border-radius: var(--r-tarjeta);
+  border: 1px solid var(--vidrio-borde); background: var(--vidrio-tarjeta); }
+.rt-mano-tit { width: 124px; flex: none; font-size: var(--t-s); color: var(--apagado); padding-top: var(--e1); }
+@container rep (max-width: 520px) {
+  .rt-mano { flex-direction: column; gap: var(--e1); } .rt-mano-tit { width: auto; }
+  .mesa-cab > .mesa-turno { grid-area: 1 / 1 / 2 / 5; } .rj.rival > .rj-linea { grid-area: 2 / 1 / 3 / 3; }
+  .rj.yo > .rj-linea { grid-area: 2 / 3 / 3 / 5; } .rj.rival > .rj-zonas { grid-row: 3; } .rj.yo > .rj-zonas { grid-row: 3; }
+  .mesa-cab > .mesa-turno { max-width: 100%; }
+}
+.rt-mano .rf { flex: 1; }
+/* si cabe (lo decide ajustarMesa), tu mano va en la mesa: una fila propia justo debajo de tus tierras, en la misma caja que el tapete.
+   .rep-bajo se deshace para que la mano se coloque entre la mesa y los controles; las zonas abiertas y la leyenda siguen debajo */
+.rep.mano-en-mesa .rep-bajo { display: contents; }
+.rep.mano-en-mesa .rep-bajo > * { grid-column: 1; order: 4; margin-bottom: var(--e3); }
+.rep.mano-en-mesa .rep-bajo > .rt-mano { order: 2; margin-bottom: var(--e2); border-top: 0;
+  border-radius: 0 0 var(--r-tarjeta) var(--r-tarjeta); }
+.rep.mano-en-mesa .rep-cuerpo > .rep-mesa { margin-bottom: 0; }
+.rep.mano-en-mesa .rep-tablero { border-bottom: 0; border-radius: var(--r-tarjeta) var(--r-tarjeta) 0 0; }
+.rj-zonas { display: flex; flex-wrap: wrap; gap: var(--e1); }
+.rz { display: inline-flex; align-items: center; gap: 4px; font-size: var(--t-micro); color: var(--texto2); background: var(--sup2); border: 1px solid var(--borde); border-radius: var(--r-xs); padding: 1px 6px; }
+button.rz { cursor: pointer; } button.rz:hover, button.rz[aria-expanded="true"] { background: var(--sup3); color: var(--texto); border-color: var(--borde2); }
+.mano-rival { gap: var(--e2); padding-left: 4px; } .mano-rival b { font-weight: 500; white-space: nowrap; }
+/* abanico de dorsos de carta (la mano oculta del rival): se solapan y se abren un poco */
+.abanico { display: inline-flex; align-items: flex-end; height: 26px; padding: 2px 3px 0; }
+.dorso { width: 15px; height: 21px; margin-left: -9px; border-radius: 3px; display: inline-block; flex: none; transform-origin: 50% 120%;
+  transform: rotate(calc(var(--k, 0) * 26deg)) translateY(calc(var(--k, 0) * var(--k, 0) * 3px));
+  background: radial-gradient(circle at 50% 50%, var(--texto2) 0 2px, transparent 2.5px), linear-gradient(160deg, var(--sup4), var(--sup2)), var(--sup);
+  box-shadow: 0 0 0 1px var(--filo-carta), inset 0 0 0 1.5px var(--borde); }
+.dorso:first-child { margin-left: 0; }
+.rz-panel { display: flex; align-items: flex-start; gap: var(--e3); padding: var(--e2) var(--e3); border-radius: var(--r-control); background: var(--sup); border: 1px solid var(--borde2); }
+.rz-tit { width: 112px; flex: none; font-size: var(--t-s); color: var(--apagado); }
+.rz-panel .cp { --w: var(--lw); }
+
+/* una carta */
+.cp { --w: var(--cw); position: relative; width: var(--w); height: calc(var(--w) * 1.4); padding: 0; border: 0; background: none; color: inherit; flex: none; cursor: zoom-in;
+  transition: transform var(--mov); border-radius: calc(var(--w) * .07); }
+.cp.tierra { --w: var(--lw); } .cp.mano { --w: var(--hw); }
+.cp:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px; }
+.cp:hover { z-index: 2; }
+.cp-img { position: absolute; inset: 0; display: block; border-radius: inherit; overflow: hidden; background: var(--sup3); box-shadow: 0 1px 3px var(--sombra-carta), 0 0 0 1px var(--filo-carta); }
+.cp-img img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.cp.girada { width: calc(var(--w) * 1.4); }
+.cp.girada .cp-img { inset: auto; left: 50%; top: 50%; width: var(--w); height: calc(var(--w) * 1.4); transform: translate(-50%, -50%) rotate(90deg); }
+.cp.ficha .cp-img { box-shadow: 0 0 0 1.5px var(--linea-marca), 0 1px 3px var(--sombra-carta); }
+.rt.rival .cp.ataca { transform: translateY(12px); } .rt.yo .cp.ataca { transform: translateY(-12px); }
+/* ataca, bloquea y nueva se distinguen por la forma del marco, no solo por el color ni por el icono: ataca, un marco salmón con brillo
+   (y la carta adelantada); bloquea, un marco grueso sin brillo; nueva, un marco doble */
+.cp.ataca .cp-img { box-shadow: 0 0 0 2px var(--ko), 0 0 12px var(--ko-borde); }
+.cp.bloquea .cp-img { box-shadow: 0 0 0 3px var(--texto2); }
+.cp.nuevo .cp-img { box-shadow: 0 0 0 1.5px var(--ok), 0 0 0 3.5px var(--bg), 0 0 0 5px var(--ok); }
+.cp.herida .cp-img { box-shadow: 0 0 0 2px var(--ko), 0 0 0 4px var(--ko-suave); }
+.cp-ico { position: absolute; top: -6px; left: -6px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--sup); border: 1.5px solid currentColor; z-index: 1; }
+.cp-ico svg { width: 12px; height: 12px; stroke-width: 2.4; }
+.cp-ico.ataca { color: var(--ko); } .cp-ico.bloquea { color: var(--texto2); border-radius: var(--r-xs); }
+.cp-ico.nuevo { color: var(--ok); left: auto; right: -6px; }
+.cp-pt, .cp-ley, .cp-n, .cp-ctr, .cp-dano { position: absolute; z-index: 1; font: 600 var(--t-micro)/1 var(--f-mono); padding: 2px 4px;
+  border-radius: var(--r-xs); background: var(--placa); color: var(--texto); border: 1px solid var(--borde2); white-space: nowrap; }
+.cp-pt { right: -3px; bottom: -3px; } .cp-pt.mal { color: var(--ko); }
+.cp-ley { right: -3px; bottom: -3px; }
+.cp-n { right: -3px; top: -4px; } .cp:has(.cp-pt, .cp-ley) .cp-n { right: auto; left: 50%; transform: translateX(-50%); }
+.cp-n small { font-size: inherit; font-weight: 400; color: var(--apagado); }
+.cp-ctr { left: -3px; bottom: -3px; color: var(--ok); }
+.cp-dano { left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--ko); color: var(--sobre-acento); border-color: transparent; font-size: 13px; padding: 3px 6px; }
+.cp.girada .cp-pt { right: 2px; }
+/* carta de relleno (sin imagen todavía, sin conexión o sin descarga activada). El nombre (.cp-rn) es blanco y se lee sobre el extremo
+   CLARO del degradado (--c1): todos los --c1 dan al menos 4,6:1 con el blanco (AA, 4,5:1); el blanco de .col-w lleva texto oscuro */
+.cp-relleno { display: flex; flex-direction: column; justify-content: space-between; padding: 6%; color: var(--carta-texto); border: 2px solid var(--filo-carta);
+  background: linear-gradient(160deg, var(--c1), var(--c2)); text-align: left; }
+.cp-relleno.col-w { --c1: var(--carta-w1); --c2: var(--carta-w2); color: var(--carta-texto-w); } .cp-relleno.col-u { --c1: var(--carta-u1); --c2: var(--carta-u2); }
+.cp-relleno.col-b { --c1: var(--carta-b1); --c2: var(--carta-b2); } .cp-relleno.col-r { --c1: var(--carta-r1); --c2: var(--carta-r2); }
+.cp-relleno.col-g { --c1: var(--carta-g1); --c2: var(--carta-g2); } .cp-relleno.col-m { --c1: var(--carta-m1); --c2: var(--carta-m2); }
+.cp-relleno.col-t { --c1: var(--carta-t1); --c2: var(--carta-t2); }
+.cp-arte { position: absolute; left: 6%; right: 6%; top: 28%; width: auto !important; height: 38% !important; border-radius: 3px; opacity: .9; }
+.cp-rn { position: relative; font-size: max(var(--t-micro), calc(var(--w) * .15)); line-height: 1.1; font-weight: 600; overflow: hidden;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-shadow: 0 1px 2px var(--filo-carta); }
+.col-w .cp-rn { text-shadow: none; }
+.cp-coste { position: relative; display: flex; flex-wrap: wrap; gap: 2px; justify-content: flex-end; }
+.cp-gema { position: relative; display: flex; justify-content: center; }
+.cp-gema .g { filter: none; }   /* sobre la carta no hace falta el halo: con 80 cartas, sus sombras eran lo más caro de pintar */
+.pip { width: calc(var(--w) * .2); height: calc(var(--w) * .2); border-radius: 50%; display: grid; place-items: center; font: 700 calc(var(--w) * .12)/1 var(--f-mono); font-style: normal; color: var(--pip-tinta); background: var(--pip); border: 1px solid var(--filo-carta); }
+.pip-w { background: var(--pip-w); } .pip-u { background: var(--pip-u); } .pip-b { background: var(--pip-b); } .pip-r { background: var(--pip-r); } .pip-g { background: var(--pip-g); }
+
+/* lo que pasó y comentarios */
+.rep-fase { display: flex; flex-direction: column; gap: var(--e1); margin-bottom: var(--e2); }
+.rep-fase-tit { font-size: var(--t-micro); color: var(--apagado); text-transform: uppercase; letter-spacing: .06em; }
+.rep-eventos { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e1); font-size: var(--t-s); }
+.rep-eventos li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; padding: var(--e1) var(--e2); border-radius: var(--r-chip); background: var(--sup2); }
+.rep-eventos .quien { font-size: var(--t-micro); font-weight: 600; border-radius: var(--r-xs); padding: 0 6px; }
+.quien.yo { color: var(--ok); background: var(--ok-suave); }
+.quien.rival { color: var(--ko); background: var(--ko-suave); }
+.rep-eventos .que { color: var(--texto2); }
+.rep-eventos .danio { color: var(--ko); font-weight: 600; }
+.rep-leyenda { display: flex; flex-wrap: wrap; gap: var(--e3); font-size: var(--t-micro); color: var(--apagado); }
+.rep-leyenda .lg { display: inline-flex; align-items: center; gap: 4px; } .rep-leyenda .lg.nuevo svg { color: var(--ok); } .rep-leyenda .lg.ataca svg, .rep-leyenda .lg.herida svg { color: var(--ko); } .rep-leyenda .lg.bloquea svg { color: var(--texto2); }
+.rep-com { display: flex; flex-direction: column; gap: var(--e2); }
+.rep-com .area-nota { min-height: 56px; }
+.rep-com-pie { display: flex; align-items: center; gap: var(--e3); }
+.rep-com-pie .ayuda { margin: 0; }
+.rep-resumen td, .rep-resumen th { vertical-align: top; }
+.rep-resumen tbody tr { cursor: pointer; } .rep-resumen tbody tr.actual { background: var(--hover); }
+.rep-resumen td.num .quien { margin-left: var(--e2); font-size: var(--t-micro); font-weight: 600; border-radius: var(--r-xs); padding: 0 6px; }
+.rep-resumen .quien { font-size: var(--t-micro); font-weight: 600; border-radius: var(--r-xs); padding: 0 6px; }
+.rep-resumen .bien { color: var(--ok); } .rep-resumen .mal { color: var(--ko); }
+/* con la repetición abierta, el detalle ocupa todo el ancho y la lista de partidas se esconde */
+.partidas-cuerpo.rep-amplia { grid-template-columns: minmax(0, 1fr); }
+/* en Equipo, con la repetición abierta el panel ocupa el alto de la ventana (con 520 px a 1040×680 no cabían la mesa y los controles) */
+.eq-cuerpo.con-repeticion { height: calc(var(--alto-ventana) - var(--e4)); }
+.partidas-cuerpo.rep-amplia > .lista-col { display: none; }
+
+/* carta grande */
+.rep-zoom-fondo { position: fixed; inset: 0; background: var(--velo); z-index: 29; }
+.rep-zoom { position: fixed; z-index: 30; width: 300px; padding: var(--e2); background: var(--sup); border: 1px solid var(--borde2); border-radius: var(--r-carta); box-shadow: var(--sombra-flota); pointer-events: none; }
+.rep-zoom.fijo { left: 50% !important; top: 50% !important; transform: translate(-50%, -50%); width: min(380px, calc(var(--ancho-ventana) - 32px)); pointer-events: auto; }
+.rep-zoom-carta img, .rep-zoom-carta .zoom { display: block; width: 100%; aspect-ratio: 5 / 7; border-radius: 5%; }
+.rep-zoom-carta img.borrosa { filter: blur(.4px); }
+.rep-zoom-carta .zoom { --w: 300px; padding: 8%; font-size: 22px; }
+.rep-zoom-pie { display: flex; align-items: center; justify-content: space-between; gap: var(--e2); padding-top: var(--e2); font-size: var(--t-m); }
+.rep-zoom-pie > div { display: flex; gap: var(--e1); }
+.rep-zoom .ayuda { margin: var(--e1) 0 0; font-size: var(--t-micro); }
+.rep-zoom .ayuda:empty { display: none; }
+/* ---- repetición evento a evento (ML-027) */
+.rep-play { display: flex; align-items: center; gap: var(--e1); }
+.rep-reproducir { width: var(--alto-control-rep); padding: 0; display: grid; place-items: center; }
+.rep-reproducir svg { width: 16px; height: 16px; fill: currentColor; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.rep-reproducir[aria-pressed="true"] { background: var(--texto); border-color: var(--texto); color: var(--sobre-acento); }
+.rep-play .rep-vel { width: 78px; min-width: 0; padding: 0 26px 0 10px; }
+.rep-evento { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--e1) var(--e3); min-height: 3.2em; padding: var(--e2) var(--e3); border-radius: var(--r-control);
+  background: var(--sup2); border: 1px solid var(--borde2); border-left: 4px solid var(--linea-marca); font-size: var(--t-l); line-height: 1.35; overflow-wrap: anywhere; }
+.rep-evento.yo { border-left-color: var(--ok); } .rep-evento.rival { border-left-color: var(--ko); }
+.rep-evento .quien { font-size: var(--t-micro); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--apagado); }
+.rep-evento .re-txt { flex: 1; min-width: 0; } .rep-evento .re-txt b { font-weight: 600; color: var(--texto); }
+.rep-evento .re-inc { font-size: var(--t-micro); color: var(--apagado); opacity: .7; cursor: help; padding: 0 var(--e1, 2px); }
+.rep-evento .re-fase { font-size: var(--t-micro); color: var(--apagado); border: 1px solid var(--borde2); border-radius: var(--r-chip); padding: 0 var(--e2); }
+.rl-seg.ini-turno { border-left: 2px solid var(--sup); box-shadow: inset 2px 0 0 var(--texto2); }
+.rl-seg.ini-turno.con-nota { box-shadow: inset 2px 0 0 var(--texto2), inset 0 -5px 0 var(--texto); }
+.cp.foco .cp-img { box-shadow: 0 0 0 2px var(--texto), 0 0 14px 2px var(--ok-borde); }
+.cp.foco { animation: foco-entra 260ms ease-out; z-index: 1; }
+@keyframes foco-entra { from { scale: 1.12; } to { scale: 1; } }   /* solo se anima la transformación (VIS-09) */
+.cp.fantasma { opacity: .5; filter: grayscale(.6); cursor: default; }
+.cp.fantasma .cp-img { outline: 2px dashed var(--ko-borde); outline-offset: -2px; }
+.cp-ico.sale { color: var(--ko); }
+.rep-leyenda .lg.foco svg { color: var(--texto); }
+.rt-centro.con-pila { flex-wrap: wrap; min-height: calc(var(--cw) * 1.4 * .75 + 12px); }
+.rt-pila { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; flex: 4; min-width: 0; text-transform: none; letter-spacing: 0; }
+.rt-pila:empty { display: block; }
+.rt-pila .cp { --w: var(--lw); }
+.rt-pila-tit { font-size: var(--t-micro); color: var(--apagado); text-transform: uppercase; letter-spacing: .06em; }
+.re-item button { all: unset; box-sizing: border-box; display: flex; flex-wrap: nowrap; align-items: baseline; gap: 6px; width: 100%; cursor: pointer; }
+.re-item button .quien { flex: none; }
+.re-item button .que { flex: 1 1 0; min-width: 0; }   /* un texto largo se parte DENTRO de su columna: con «wrap» caía bajo la etiqueta y la fila parecía vacía */
+.re-item button:focus-visible { outline: 2px solid var(--texto); outline-offset: 1px; border-radius: var(--r-chip); }
+.re-item .que b { color: var(--texto); font-weight: 600; }
+.rep-eventos li.re-item { padding: 0; }
+.rep-eventos li.re-item > button { padding: var(--e1) var(--e2); border-radius: var(--r-chip); }
+.rep-eventos li.re-item:hover > button { background: var(--hover); }
+.rep-eventos li.re-item.actual > button { background: var(--sup3); box-shadow: inset 3px 0 0 var(--texto); }
+.rep-eventos li.re-item.actual .que { color: var(--texto); }
+.rep-eventos li.re-item.actual .quien { background: transparent; box-shadow: inset 0 0 0 1px currentColor; }   /* el chip sobre el fondo del paso actual: sin tinte que baje el contraste */
+.nota-rep { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .cp { transition: none; } }
+.corregir-arq { margin: var(--e1) 0 var(--e3); }
+
+
+/* The tool's own .num (numbered takeaways, css/app.css) must not reach the viewer's tables */
+.mlrep .num { width: auto; flex: initial; color: inherit; font-family: var(--f-mono); }
+
+/* The coach's row under the controls: mark the step shown as a key moment */
+.rep-coach { order: 4; display: flex; align-items: center; gap: var(--e3); flex-wrap: wrap; }
+.rep-coach .ayuda { margin: 0; flex: 1 1 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mlrep .rep-marcar:not(.hecho) { border-color: var(--oro, #e2b45c); color: var(--oro, #e2b45c); }
+.mlrep .rep-marcar svg { width: 16px; height: 16px; }
+
+/* Phones (ManaLab itself never gets this narrow): the controls wrap onto two lines instead of running off the screen */
+@container rep-controles (max-width: 460px) {
+  .rep-cab { flex-wrap: wrap; row-gap: var(--e2); }
+  .rep-cab > .rep-tit { order: 9; flex-basis: 100%; }
+}

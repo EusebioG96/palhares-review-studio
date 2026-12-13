@@ -49,6 +49,8 @@
   };
 
   let reviews = [], cur = null, view = 'list', saveT = null, pending = null;
+  let viewer = null;                 // the mounted replay viewer (js/replay-view.js)
+  const replays = new Map();         // review id + game -> built replay (js/replay-data.js), built once per session
   const saveSoon = () => { if (!cur) return; cur.updated = new Date().toISOString(); clearTimeout(saveT); saveT = setTimeout(() => DB.put(cur), 350); };
   const getP = p => p.split('.').reduce((o, k) => o == null ? o : o[k], cur);
   function setP(p, v) { const ks = p.split('.'); let o = cur; for (let i = 0; i < ks.length - 1; i++) { if (o[ks[i]] == null) o[ks[i]] = {}; o = o[ks[i]]; } o[ks[ks.length - 1]] = v; saveSoon(); }
@@ -113,6 +115,7 @@
     if (v !== 'list' && !cur) v = 'list';
     view = v;
     ['list', 'editor', 'gen'].forEach(x => $('#v-' + x).classList.toggle('hide', x !== v));
+    if (v !== 'editor' && viewer) { viewer.destroy(); viewer = null; }
     nav();
     if (v === 'list') renderList();
     if (v === 'editor') renderEditor();
@@ -201,11 +204,11 @@
   }
 
   function momentCard(x, idx, g) {
-    const s = snapOf(g, x.t);
+    const s = x.snap || snapOf(g, x.t);
     const side = (lbl, life, z, extra) => `<div><b>${lbl}</b> · ${life != null ? life : '?'} ${u('life')} · ${u('lands', { n: z.lands })}<div style="margin-top:4px">${z.perms.length ? chipsG(z.perms) : `<span class="muted">${u('noPerms')}</span>`}</div>${extra || ''}</div>`;
     return `<article class="mo" id="mo-${idx}">
-      <div class="mh"><b class="mono">${u('turnOf', { t: x.t, who: x.who === 'yo' ? u('yourTurn') : u('theirTurn') })}${s ? ` · ${s.life.you}–${s.life.opp} ${u('life')}` : ''}</b>
-      <button class="b3 danger" data-rmmo="${idx}">${u('remove')}</button></div>
+      <div class="mh"><b class="mono">${u('turnOf', { t: x.t, who: x.who === 'yo' ? u('yourTurn') : u('theirTurn') })}${x.pi != null ? ' · ' + u('stepN', { n: x.pi + 1 }) : ''}${s ? ` · ${s.life.you}–${s.life.opp} ${u('life')}` : ''}</b>
+      <span>${g.raw ? `<button class="b3" data-see="${idx}">${u('seeInReplay')}</button>` : ''}<button class="b3 danger" data-rmmo="${idx}">${u('remove')}</button></span></div>
       <label class="lb">${u('what')}<textarea class="in" rows="2" data-k="review.moments.${idx}.what" maxlength="240">${esc(x.what)}</textarea></label>
       <div class="lb">${u('verdict')}${seg('review.moments.' + idx + '.v', VERDICTS().map(v => [v[0], `<b class="mono">${esc(v[0])}</b> ${v[1]}`]), x.v)}</div>
       <label class="lb">${x.v === '!' || x.v === '!!' ? u('whyWorked') : u('betterLine')}<textarea class="in" rows="3" data-k="review.moments.${idx}.better" maxlength="500">${esc(x.better)}</textarea></label>
@@ -217,6 +220,51 @@
       </div></article>`;
   }
 
+  function replayDe(gi) {
+    const g = cur.match.games[gi];
+    if (!g || !g.raw || !window.ReplayData) return null;
+    const k = cur.id + ':' + gi;
+    if (!replays.has(k)) replays.set(k, window.ReplayData.construir(g.raw));
+    return replays.get(k);
+  }
+  function momentosDe(gi) {
+    return cur.review.moments.map((x, i) => ({ x, i })).filter(o => +o.x.g === gi).sort((a, b) => (a.x.t - b.x.t) || ((a.x.pi ?? 0) - (b.x.pi ?? 0)));
+  }
+  function htmlMoms(gi) {
+    const g = cur.match.games[gi], r = cur.review, moms = momentosDe(gi);
+    return (moms.length ? moms.map(o => momentCard(o.x, o.i, g)).join('') : `<div class="box"><b>${u('noMoment', { n: g.n })}</b><span class="muted">${u('noMomentHelp')}</span>
+<label class="lb">${u('gameNote')}<input class="in" data-k="review.gameNotes.${gi}" value="${esc((r.gameNotes || {})[gi] || '')}" maxlength="200"></label></div>`)
+      + `<button class="b2" data-addmo="1" style="align-self:flex-start;border-style:dashed">${u('addMoment')}</button>`;
+  }
+  function renderMoms() {
+    const host = $('#momsHost'); if (!host) return renderEditor();
+    host.innerHTML = htmlMoms(Math.min(cur.ui.g || 0, cur.match.games.length - 1));
+    if (viewer) viewer.refresh();
+    renderProg();
+  }
+  function montarVisor(gi) {
+    if (viewer) { viewer.destroy(); viewer = null; }
+    const host = $('#viewerHost'); if (!host) return;
+    const m = cur.match, data = replayDe(gi);
+    cur.ui.steps = cur.ui.steps || {};
+    viewer = window.ReplayView.mount(host, {
+      data, lang: uiLang, start: cur.ui.steps[gi] || 0,
+      names: { yo: m.player || '', rival: cur.opts.hideOpp ? '' : (m.oppName || '') },
+      colors: { yo: '', rival: m.oppColors || '' },
+      marked: () => new Set(cur.review.moments.filter(x => +x.g === gi && x.pi != null).map(x => x.pi)),
+      onStep: i => { cur.ui.steps[gi] = i; },
+      onMark: (i, paso) => marcarPaso(gi, i, paso)
+    });
+  }
+  function marcarPaso(gi, i, paso) {
+    const r = cur.review;
+    const ex = r.moments.findIndex(x => +x.g === gi && x.pi === i);
+    if (ex >= 0) { const el = document.getElementById('mo-' + ex); if (el) el.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    const snap = paso.foto ? ML.snapSummary(Object.assign({}, paso.foto, { turno: paso.turno, activo: paso.activo })) : null;
+    r.moments.push({ g: gi, t: paso.turno || 0, who: paso.activo || 'yo', pi: i, v: '', what: window.ReplayView.frase(paso, cur.order.lang), better: '', img: '', board: true, snap });
+    saveSoon(); renderMoms();
+  }
+
   function renderEditor() {
     const m = cur.match, r = cur.review, lang = cur.order.lang;
     while (r.mulls.length < m.games.length) r.mulls.push({ v: '', c: '' });
@@ -224,7 +272,6 @@
     const gi = Math.min(cur.ui.g || 0, m.games.length - 1);
     const g = m.games[gi];
     const marked = new Set(r.moments.filter(x => +x.g === gi).map(x => x.t));
-    const moms = r.moments.map((x, i) => ({ x, i })).filter(o => +o.x.g === gi).sort((a, b) => a.x.t - b.x.t);
     const langOpts = Object.keys(I18N).map(k => `<option value="${k}" ${k === lang ? 'selected' : ''}>${esc(I18N[k].langName)}</option>`).join('');
 
     $('#edCol').innerHTML = `
@@ -254,17 +301,15 @@ ${gg.bottomed.length ? `<div><span class="muted">${u('bottom')}</span><br>${chip
 <section id="s3" class="card" style="display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center"><h2 style="font-size:22px">3 · ${u('s3')}</h2>
 ${seg('ui.g', m.games.map((x, i) => [i, `${u('game')} ${x.n} · ${resTxt(x)} · ${r.moments.filter(y => +y.g === i).length}`]), gi)}</div>
-<p class="muted" style="margin:0">${u('replayHelp')}</p>
+${g.raw ? `<p class="muted" style="margin:0">${u('replayHelp2')}</p>
+<div id="viewerHost"></div>
+<div class="moms" id="momsHost" style="display:flex;flex-direction:column;gap:14px">${htmlMoms(gi)}</div>` : `<p class="msg" style="margin:0">${u('reloadFile')}</p>
 <div class="rp">
 <div class="turns" aria-label="${u('replayOf', { n: g.n })}">
 ${g.replay.length ? g.replay.map(T => { const s = snapOf(g, T.t); return `<div class="tn ${marked.has(T.t) ? 'marked' : ''}"><div class="th"><b>T${T.t} · ${T.who === 'yo' ? u('you') : u('opp')}${s ? ` <span class="muted">${s.life.you}–${s.life.opp}</span>` : ''}</b><button class="mk" data-mark="${T.t}" data-who="${T.who}">${marked.has(T.t) ? u('marked') : u('markBtn')}</button></div>
 <ul>${T.lines.map(l => `<li class="${ML.mine(l) ? 'me' : ''}">${esc(ML.line(l, uiLang))}</li>`).join('') || `<li>${u('nothing')}</li>`}</ul></div>`; }).join('') : `<div class="tn"><span class="muted">${u('noReplay')}</span></div>`}
 </div>
-<div class="moms">
-${moms.length ? moms.map(o => momentCard(o.x, o.i, g)).join('') : `<div class="box"><b>${u('noMoment', { n: g.n })}</b><span class="muted">${u('noMomentHelp')}</span>
-<label class="lb">${u('gameNote')}<input class="in" data-k="review.gameNotes.${gi}" value="${esc((r.gameNotes || {})[gi] || '')}" maxlength="200"></label></div>`}
-<button class="b2" data-addmo="1" style="align-self:flex-start;border-style:dashed">${u('addMoment')}</button>
-</div></div>
+<div class="moms" id="momsHost">${htmlMoms(gi)}</div></div>`}
 </section>
 
 <section id="s4" class="card" style="display:flex;flex-direction:column;gap:14px"><h2 style="font-size:22px">4 · ${u('s4')}</h2>
@@ -285,6 +330,7 @@ ${r.plan.length < 3 ? `<button class="b2" data-addplan="1" style="align-self:fle
 <label class="lb">${u('note')}<textarea class="in" rows="4" data-k="review.note" maxlength="520">${esc(r.note)}</textarea></label>
 </section>
 <div style="display:flex;flex-wrap:wrap;gap:12px"><button class="b1" data-go="gen">${u('toGen')}</button><button class="b2" data-go="list">${u('backToList')}</button></div>`;
+    if (g.raw) montarVisor(gi); else if (viewer) { viewer.destroy(); viewer = null; }
   }
 
   /* ---------------- generate ---------------- */
@@ -390,7 +436,9 @@ ${r.plan.length < 3 ? `<button class="b2" data-addplan="1" style="align-self:fle
     if (d.set) {
       let v = d.val; if (d.set === 'ui.g') v = +v;
       if (getP(d.set) === v && d.set !== 'ui.g') v = '';
-      setP(d.set, v); renderEditor(); return;
+      setP(d.set, v);
+      if (d.set.startsWith('review.moments.') && $('#viewerHost')) renderMoms(); else renderEditor();
+      return;
     }
     if (d.mark) {
       const gi = cur.ui.g || 0, tt = +d.mark, r = cur.review;
@@ -409,13 +457,20 @@ ${r.plan.length < 3 ? `<button class="b2" data-addplan="1" style="align-self:fle
       let tt = 1; while (used.has(tt)) tt++;
       const T = g.replay.find(x => x.t === tt);
       cur.review.moments.push({ g: gi, t: tt, who: T ? T.who : 'yo', v: '', what: '', better: '', img: '', board: true });
-      saveSoon(); renderEditor(); return;
+      saveSoon(); renderMoms(); return;
     }
     if (d.rmmo !== undefined) {
-      if (await ask(u('rmH'), u('rmP'), u('rmYes'), u('cancel'))) { cur.review.moments.splice(+d.rmmo, 1); saveSoon(); renderEditor(); }
+      if (await ask(u('rmH'), u('rmP'), u('rmYes'), u('cancel'))) { cur.review.moments.splice(+d.rmmo, 1); saveSoon(); renderMoms(); }
       return;
     }
-    if (d.rmimg) { cur.review.moments[+d.rmimg].img = ''; saveSoon(); renderEditor(); return; }
+    if (d.rmimg) { cur.review.moments[+d.rmimg].img = ''; saveSoon(); renderMoms(); return; }
+    if (d.see !== undefined) {
+      const x = cur.review.moments[+d.see], gi = cur.ui.g || 0;
+      let i = x.pi;
+      if (i == null) { const data = replayDe(gi); i = data && data.ok ? Math.max(0, data.pasos.findIndex(p => p.tipo === 'turno' && p.turno === x.t)) : 0; }
+      if (viewer) { viewer.go(i); $('#viewerHost').scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+      return;
+    }
     if (d.rmplan) { cur.review.plan.splice(+d.rmplan, 1); saveSoon(); renderEditor(); return; }
     if (d.addplan) { cur.review.plan.push({ t: '', w: '', d: '' }); saveSoon(); renderEditor(); return; }
     if (t.id === 'uiLang') {
@@ -455,7 +510,7 @@ ${r.plan.length < 3 ? `<button class="b2" data-addplan="1" style="align-self:fle
     if (el.dataset.img != null && el.files && el.files[0]) {
       const f = el.files[0];
       if (f.size > 4e6) { alertMsg(u('bigImg')); return; }
-      const fr = new FileReader(); fr.onload = () => { cur.review.moments[+el.dataset.img].img = fr.result; saveSoon(); renderEditor(); }; fr.readAsDataURL(f); return;
+      const fr = new FileReader(); fr.onload = () => { cur.review.moments[+el.dataset.img].img = fr.result; saveSoon(); renderMoms(); }; fr.readAsDataURL(f); return;
     }
     if (el.id === 'file' && el.files[0]) { loadFile(el.files[0]); el.value = ''; }
     if (el.id === 'importBk' && el.files[0]) { importBackup(el.files[0]); el.value = ''; }

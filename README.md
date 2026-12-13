@@ -12,12 +12,14 @@ Flujo: el comprador exporta el match desde ManaLab y lo manda en el pedido de Me
   - el banquillo que entra y sale antes de cada partida;
   - las cartas vistas del rival;
   - la lista y el banquillo, y las notas del jugador si las hay;
-  - la repetición turno a turno, traducida, con la mesa al final de cada turno.
+  - la repetición paso a paso, la misma que reconstruye ManaLab (un paso por evento, con la mesa de cada paso).
 - **Editor en 7 apartados**:
   - Pedido: comprador, número de pedido de Metafy, su pregunta e idioma del informe.
   - Veredicto: nota de la A a la D, frase de portada, resumen, respuesta a la pregunta y 3 conclusiones.
   - Mulligans: el veredicto y un comentario por partida.
-  - Repetición y momentos clave: se marca un turno con un clic. La herramienta rellena lo que pasó y guarda la mesa de ese turno. Palhares pone la nota estilo ajedrez (!!, !, ?!, ?, ??) y la mejor línea, y puede añadir una imagen.
+  - Repetición y momentos clave: lleva el **visor de repeticiones de ManaLab** (mesa con los dos tableros y la pila, vidas, línea de tiempo con la gráfica de vida, momentos destacados, «Lo que pasó», vista de resumen, carta grande al pasar el ratón, reproducción automática y teclas ← →). Con «Marcar como momento-chave» se guarda el paso que se ve: la herramienta rellena el evento y guarda la mesa justo de ese paso, que sale en el PDF. Palhares pone la nota estilo ajedrez (!!, !, ?!, ?, ??) y la mejor línea, y puede añadir una imagen. «Ver no replay» vuelve a ese paso.
+  - Las imágenes de las cartas del visor vienen de Scryfall; sin conexión se ven cartas dibujadas con su nombre.
+  - Los análisis guardados antes de que existiera el visor siguen abriéndose con la repetición en texto; para ver el visor hay que cargar de nuevo el `.manalab`.
   - Banquillo, con un comentario.
   - Plan de acción, con hasta 3 prioridades.
   - Lo que hizo bien y nota final firmada.
@@ -64,19 +66,23 @@ Para probarla en local, sirve abrir `index.html` con un servidor sencillo: `pyth
 index.html          la página
 css/app.css         aspecto de la web (línea visual de ManaLab)
 css/pdf.css         aspecto del PDF
+css/replay.css      aspecto del visor de repeticiones (el de ManaLab, acotado a .mlrep)
 js/config.js        ajustes
 js/i18n.js          textos fijos del PDF y del mensaje de entrega (EN, PT-BR, ES)
 js/ui-i18n.js       textos de las pantallas de la herramienta (PT-BR y EN)
 js/manalab.js       lector del .manalab y traducción de la repetición
+js/replay-data.js   reconstrucción de los pasos de la repetición (copia en JS de la de ManaLab)
+js/replay-view.js   el visor de repeticiones
 js/pdf.js           montaje de las páginas y del PDF
 js/app.js           la aplicación
 vendor/             jsPDF 2.5.1 y html2canvas 1.4.1 (licencia MIT), en local
-assets/             archivos multimedia
+assets/             archivos multimedia y símbolos de maná
 ```
 
 ## Límites conocidos
 
 - La repetición la escribe ManaLab en español y la herramienta la traduce con patrones. Si una versión nueva de ManaLab añade un tipo de línea, sale sin traducir hasta que se añada a `js/manalab.js`.
+- El visor y `js/replay-data.js` son una copia del de ManaLab 3.1.2. Si ManaLab cambia cómo guarda los eventos, hay que portar el cambio aquí.
 - El portugués y el español de los textos fijos no los ha revisado un nativo.
 - Los análisis se guardan solo en el navegador donde se hacen. Si se borran los datos del navegador, se pierden: hay que usar la copia de seguridad.
 - Hace falta un navegador actual: Chrome, Edge, Firefox o Safari 16.4 o posterior.
